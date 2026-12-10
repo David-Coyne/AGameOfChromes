@@ -6,12 +6,12 @@
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <title>A Game of Chromes - The Iron Shortcut Trainer</title>
-  <link rel="stylesheet" href="styles.css?v=major-fixes-1">
+  <link rel="stylesheet" href="styles.css?v=audit-fixes-1">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
   <script>
     // Build stamp — DevTools console must show this after hard refresh.
     window.__GOC_IS_FILE__ = (location.protocol === 'file:');
-    window.__GOC_BUILD__ = 'master-major-fixes-1';
+    window.__GOC_BUILD__ = 'master-audit-fixes-1';
     try { console.info('[A Game of Chromes]', window.__GOC_BUILD__, location.href); } catch (e) {}
 
     /**
@@ -34,7 +34,14 @@
         }
 
         if (window.__gocStart && window.__gocStart.confirmed) return true;
-        if (window.__gocStart) window.__gocStart.confirmed = true;
+        if (window.__gocStart) {
+          window.__gocStart.confirmed = true;
+          window.__gocStart.pendingFullscreen = !!fullscreen;
+          if (window.__gocStart._focusTimer) {
+            clearInterval(window.__gocStart._focusTimer);
+            window.__gocStart._focusTimer = null;
+          }
+        }
         modal.classList.remove('show');
         if (fullscreen && document.documentElement.requestFullscreen) {
           document.documentElement.requestFullscreen().catch(function () {});
@@ -166,7 +173,7 @@
         <div class="deck-col-info">
           <div class="quest-header-meta">
             <span class="quest-badge" id="questBadge">Tab Mastery • Squire</span>
-            <span class="quest-counter" id="questCounter">Quest 1 of 10</span>
+            <span class="quest-counter" id="questCounter">Quest 1 of 30</span>
           </div>
           <h2 class="quest-title" id="questTitle">Slay the Rogue Doge Tab</h2>
           <div class="quest-lore" id="questLore">
@@ -359,9 +366,9 @@
   </div>
 
   <!-- Scripts: classic order so file:// AND http:// both boot -->
-  <script src="shortcuts.js?v=major-fixes-1"></script>
-  <script src="browser-sim.js?v=major-fixes-1"></script>
-  <script src="audio.js?v=major-fixes-1"></script>
+  <script src="shortcuts.js?v=audit-fixes-1"></script>
+  <script src="browser-sim.js?v=audit-fixes-1"></script>
+  <script src="audio.js?v=audit-fixes-1"></script>
   <script>
     (function () {
       // file:// gate — full-screen instructions; classic scripts still load underneath
@@ -438,6 +445,6 @@
       window.addEventListener('focus', function () { window.__gocStart.armFocus(); });
     })();
   </script>
-  <script src="app.js?v=major-fixes-1"></script>
+  <script src="app.js?v=audit-fixes-1"></script>
 </body>
 </html>

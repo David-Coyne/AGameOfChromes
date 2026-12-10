@@ -78,6 +78,26 @@ function safeInt(raw, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+const memoryStorage = new Map();
+
+function storageGet(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return memoryStorage.has(key) ? memoryStorage.get(key) : null;
+  }
+}
+
+function storageSet(key, value) {
+  const str = String(value);
+  memoryStorage.set(key, str);
+  try {
+    window.localStorage.setItem(key, str);
+  } catch {
+    // Ignore SecurityError / QuotaExceededError in restricted contexts
+  }
+}
+
 function localDateString(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -91,10 +111,22 @@ const KEYBOARD_LOCK_CODES = [
   'KeyW', 'KeyT', 'KeyN', 'KeyH', 'KeyL', 'KeyD', 'KeyR', 'KeyS', 'KeyP',
   'KeyJ', 'KeyU', 'KeyB', 'KeyF', 'KeyE', 'KeyM', 'KeyC', 'KeyY', 'KeyI',
   'Digit0', 'Digit1',
-  'Tab', 'BracketLeft', 'BracketRight', 'Equal', 'Minus', 'Delete', 'Backspace',
+  'Tab', 'ArrowLeft', 'ArrowRight', 'BracketLeft', 'BracketRight', 'Equal', 'Minus', 'Delete', 'Backspace',
   // Function keys Chrome owns in windowed mode (F11 fullscreen, F12 DevTools, F5 reload)
   'F5', 'F11', 'F12'
 ];
+
+const RESTRICTED_SHORTCUT_KEYS = new Set([
+  'w', 't', 'l', 'd', 'h', 'j', 'f', 'r', 'n', 's', 'p', 'u', 'b', 'e', 'm', 'c', 'i', 'y',
+  'tab', 'arrowright', 'arrowleft', '+', '-', '_', '=', '0', '1', 'delete', 'backspace', '[', ']'
+]);
+
+const RESTRICTED_SHORTCUT_CODES = new Set([
+  'KeyW', 'KeyT', 'KeyL', 'KeyD', 'KeyH', 'KeyJ', 'KeyF', 'KeyR', 'KeyN', 'KeyS', 'KeyP',
+  'KeyU', 'KeyB', 'KeyE', 'KeyM', 'KeyC', 'KeyI', 'KeyY',
+  'Tab', 'ArrowRight', 'ArrowLeft', 'Equal', 'Minus', 'Digit0', 'Digit1',
+  'Delete', 'Backspace', 'BracketLeft', 'BracketRight'
+]);
 
 // Quests whose primary key Chrome intercepts without Keyboard Lock
 const KEYBOARD_LOCK_QUEST_IDS = new Set([
@@ -121,7 +153,7 @@ function isCancelKey(event) {
 class GameOfChromesApp {
   constructor() {
     this.currentOS = detectOS();
-    this.xp = safeInt(localStorage.getItem('goc_xp'), 0);
+    this.xp = safeInt(storageGet('goc_xp'), 0);
     this.currentRank = getRankForXP(this.xp);
     this.currentQuestIndex = 0;
     this.combo = 0;
@@ -136,27 +168,29 @@ class GameOfChromesApp {
       && !!navigator.keyboard
       && typeof navigator.keyboard.lock === 'function';
     this.isTransitioning = false; // Guard against rapid-mash exploit
+    this._transitionTimer = null;
     this._armorToggleInFlight = false; // Prevent Enter keydown+button click double-toggle
     this._keyboardLockPromise = null; // Single-flight navigator.keyboard.lock()
     this._welcomeConfirmed = false; // Single-flight guard for welcome start
     this._beforeUnloadHandler = null;
+    this.pendingAchievementToasts = [];
 
     // Performance Stats
     this.sessionCorrect = 0;
     this.sessionIncorrect = 0;
-    this.lifetimeCorrect = safeInt(localStorage.getItem('goc_total_correct'), 0);
-    this.lifetimeIncorrect = safeInt(localStorage.getItem('goc_total_incorrect'), 0);
+    this.lifetimeCorrect = safeInt(storageGet('goc_total_correct'), 0);
+    this.lifetimeIncorrect = safeInt(storageGet('goc_total_incorrect'), 0);
     this.sessionCampaignCorrect = 0; // For perfect run tracking
     this.sessionCampaignTotal = 0;
     this.questStartTime = Date.now();
     this.reactionTimes = [];
     this.speedDemonTimestamps = []; // Track last 5 timestamps for speed demon
-    this.bestStreak = safeInt(localStorage.getItem('goc_best_streak'), 0);
-    this.combatHighScores = safeParseJSON(localStorage.getItem('goc_combat_scores'), []);
+    this.bestStreak = safeInt(storageGet('goc_best_streak'), 0);
+    this.combatHighScores = safeParseJSON(storageGet('goc_combat_scores'), []);
     if (!Array.isArray(this.combatHighScores)) this.combatHighScores = [];
 
     // Per-shortcut mastery data
-    this.masteryData = safeParseJSON(localStorage.getItem('goc_mastery'), {});
+    this.masteryData = safeParseJSON(storageGet('goc_mastery'), {});
     if (!this.masteryData || typeof this.masteryData !== 'object') this.masteryData = {};
     // Initialize missing shortcuts
     SHORTCUTS.forEach(s => {
@@ -166,7 +200,7 @@ class GameOfChromesApp {
     });
 
     // Unlocked achievements
-    const savedAchievements = safeParseJSON(localStorage.getItem('goc_achievements'), []);
+    const savedAchievements = safeParseJSON(storageGet('goc_achievements'), []);
     this.unlockedAchievements = new Set(Array.isArray(savedAchievements) ? savedAchievements : []);
 
     // DOM Elements
@@ -488,6 +522,14 @@ class GameOfChromesApp {
 
   openGameModal(modalEl) {
     if (!modalEl) return;
+    [
+      this.dom.statsModal,
+      this.dom.grimoireModal,
+      this.dom.modalBackdrop,
+      this.dom.welcomeModal
+    ].forEach((m) => {
+      if (m && m !== modalEl) m.classList.remove('show');
+    });
     this.dismissTransientOverlays();
     document.body.classList.add('goc-modal-open');
     modalEl.classList.add('show');
@@ -498,6 +540,7 @@ class GameOfChromesApp {
     modalEl.classList.remove('show');
     if (!this.isAnyGameModalOpen()) {
       document.body.classList.remove('goc-modal-open');
+      this.flushPendingAchievementToasts();
     }
   }
 
@@ -571,13 +614,13 @@ class GameOfChromesApp {
   initStreak() {
     // Use local calendar dates — UTC (toISOString) breaks streaks near midnight
     const today = localDateString();
-    const lastDate = localStorage.getItem('goc_last_date');
-    let streak = safeInt(localStorage.getItem('goc_streak'), 1);
+    const lastDate = storageGet('goc_last_date');
+    let streak = safeInt(storageGet('goc_streak'), 1);
     if (streak < 1) streak = 1;
 
     if (!lastDate) {
-      localStorage.setItem('goc_last_date', today);
-      localStorage.setItem('goc_streak', '1');
+      storageSet('goc_last_date', today);
+      storageSet('goc_streak', '1');
       return 1;
     }
 
@@ -590,12 +633,12 @@ class GameOfChromesApp {
     const yesterday = localDateString(yesterdayDate);
     if (lastDate === yesterday) {
       streak += 1;
-      localStorage.setItem('goc_streak', streak.toString());
-      localStorage.setItem('goc_last_date', today);
+      storageSet('goc_streak', streak.toString());
+      storageSet('goc_last_date', today);
     } else {
       streak = 1;
-      localStorage.setItem('goc_streak', '1');
-      localStorage.setItem('goc_last_date', today);
+      storageSet('goc_streak', '1');
+      storageSet('goc_last_date', today);
     }
     return streak;
   }
@@ -674,6 +717,7 @@ class GameOfChromesApp {
 
     // Skip Quest Button
     this.dom.skipQuestBtn?.addEventListener('click', () => {
+      this.cancelQuestTransition();
       this.nextQuest();
       window.soundEngine.playClick();
     });
@@ -703,6 +747,7 @@ class GameOfChromesApp {
 
     // Open/Close Grimoire Modal
     this.dom.openGrimoireBtn?.addEventListener('click', () => {
+      this.renderGrimoire();
       this.openGameModal(this.dom.grimoireModal);
       window.soundEngine?.playClick();
     });
@@ -756,6 +801,14 @@ class GameOfChromesApp {
     }
   }
 
+  cancelQuestTransition() {
+    if (this._transitionTimer) {
+      clearTimeout(this._transitionTimer);
+      this._transitionTimer = null;
+    }
+    this.isTransitioning = false;
+  }
+
   getCurrentQuest() {
     return SHORTCUTS[this.currentQuestIndex] || SHORTCUTS[0];
   }
@@ -764,6 +817,10 @@ class GameOfChromesApp {
   renderQuest() {
     const quest = this.getCurrentQuest();
     if (!quest) return;
+
+    // Prevent simulator inputs (Omnibox / Find bar) from swallowing next quest's keyboard shortcuts
+    this.simulator?.cancelPendingFocus?.();
+    this.blurActiveControl();
 
     this.questStartTime = Date.now(); // Track reaction time
 
@@ -821,7 +878,9 @@ class GameOfChromesApp {
         const keyStr = req.display.join(' + ');
         const mastery = this.masteryData[quest.id] || { successes: 0 };
         const masteryLvl = getMasteryLevel(mastery.successes);
-        const masteryPips = Array.from({ length: 5 }, (_, i) =>
+        const totalPips = MASTERY_LEVELS.length - 1;
+        const masteryLabel = MASTERY_LEVELS[masteryLvl]?.name || 'Untrained';
+        const masteryPips = Array.from({ length: totalPips }, (_, i) =>
           `<div class="mastery-pip ${i < masteryLvl ? 'filled' : ''}"></div>`
         ).join('');
 
@@ -829,7 +888,7 @@ class GameOfChromesApp {
           <div class="grimoire-item ${globalIdx === this.currentQuestIndex ? 'active-quest' : ''}" data-id="${quest.id}" data-idx="${globalIdx}">
             <span><strong>${quest.actionName}</strong> <small style="color:#64748b">(${quest.difficulty})</small></span>
             <div style="display:flex;align-items:center;gap:0.5rem;">
-              <div class="grimoire-mastery">${masteryPips}</div>
+              <div class="grimoire-mastery" title="${masteryLabel} (${mastery.successes} strikes)">${masteryPips}</div>
               <span class="grimoire-keys">${keyStr}</span>
             </div>
           </div>
@@ -842,6 +901,7 @@ class GameOfChromesApp {
     // Clicking a grimoire item selects that quest
     this.dom.grimoireList.querySelectorAll('.grimoire-item').forEach(item => {
       item.addEventListener('click', () => {
+        this.cancelQuestTransition();
         this.currentQuestIndex = parseInt(item.dataset.idx, 10);
         this.renderQuest();
         this.closeGameModal(this.dom.grimoireModal);
@@ -930,7 +990,7 @@ class GameOfChromesApp {
       // Still block dangerous browser accelerators inside inputs
       const isModifierPressed = event.ctrlKey || event.metaKey || event.altKey;
       const keyLower = key.toLowerCase();
-      if (isModifierPressed && ['w', 't', 'n'].includes(keyLower)) {
+      if (isModifierPressed && (['w', 't', 'n'].includes(keyLower) || ['KeyW', 'KeyT', 'KeyN'].includes(code))) {
         try {
           event.preventDefault();
           event.stopPropagation();
@@ -960,11 +1020,11 @@ class GameOfChromesApp {
     const isTrainerFunctionKey =
       ['F5', 'F11', 'F12'].includes(key) || ['F5', 'F11', 'F12'].includes(code);
 
-    const restrictedKeys = ['w', 't', 'l', 'd', 'h', 'j', 'f', 'r', 'n', 's', 'p', 'u', 'b', 'e', 'm', 'c', 'tab', 'arrowright', 'arrowleft', '+', '-', '=', '0', '1', 'delete', 'backspace', 'y', '[', ']'];
     const keyLower = key.toLowerCase();
+    let armorHintShown = false;
 
-    // Prevent default browser accelerator actions
-    if (isModifierPressed && (restrictedKeys.includes(keyLower) || event.code === 'Tab')) {
+    // Prevent default browser accelerator actions (check both event.key and event.code for macOS Option combos)
+    if (isModifierPressed && (RESTRICTED_SHORTCUT_KEYS.has(keyLower) || RESTRICTED_SHORTCUT_CODES.has(code))) {
       try {
         event.preventDefault();
         event.stopPropagation();
@@ -975,8 +1035,9 @@ class GameOfChromesApp {
 
       // Ctrl/Cmd+W without Keyboard Lock: if the page saw the event, keep the tab
       // and guide to Fullscreen Armor (do not rely on beforeunload Leave-site dialog).
-      if ((keyLower === 'w' || event.code === 'KeyW') && !this.keyboardLockActive && !isTargetMatch) {
+      if ((keyLower === 'w' || code === 'KeyW') && !this.keyboardLockActive && !isTargetMatch) {
         this.promptFullscreenArmor();
+        armorHintShown = true;
       }
     }
 
@@ -996,6 +1057,7 @@ class GameOfChromesApp {
         if (hint) {
           this.dom.questFeedback.textContent = `🛡️ ${hint}`;
           this.dom.questFeedback.className = 'quest-feedback error';
+          armorHintShown = true;
         }
       }
     }
@@ -1014,7 +1076,7 @@ class GameOfChromesApp {
       (isModifierPressed || isTrainerFunctionKey) &&
       key !== 'Control' && key !== 'Meta' && key !== 'Shift' && key !== 'Alt'
     ) {
-      this.handleFailedStrike(activeQuest);
+      this.handleFailedStrike(activeQuest, { preserveFeedback: armorHintShown });
     }
   }
 
@@ -1081,7 +1143,7 @@ class GameOfChromesApp {
     this.combo += 1;
     this.sessionCorrect += 1;
     this.lifetimeCorrect += 1;
-    localStorage.setItem('goc_total_correct', this.lifetimeCorrect.toString());
+    storageSet('goc_total_correct', this.lifetimeCorrect.toString());
     if (this.gameMode === 'campaign') {
       this.sessionCampaignCorrect += 1;
       this.sessionCampaignTotal += 1;
@@ -1090,7 +1152,7 @@ class GameOfChromesApp {
     // Track best streak
     if (this.combo > this.bestStreak) {
       this.bestStreak = this.combo;
-      localStorage.setItem('goc_best_streak', this.bestStreak.toString());
+      storageSet('goc_best_streak', this.bestStreak.toString());
     }
 
     // Critical Hit! (~15% chance for 2x bonus XP)
@@ -1143,21 +1205,23 @@ class GameOfChromesApp {
     this.checkAchievements();
 
     // 8. Advance Quest after animation showcase
-    setTimeout(() => {
-      this.nextQuest();
+    clearTimeout(this._transitionTimer);
+    this._transitionTimer = setTimeout(() => {
+      this._transitionTimer = null;
       this.isTransitioning = false; // Allow next input
+      this.nextQuest();
     }, 850);
   }
 
   // --- Failure / Hint Handler ---
-  handleFailedStrike(quest) {
+  handleFailedStrike(quest, { preserveFeedback = false } = {}) {
     if (this.isTransitioning) return;
 
     window.soundEngine.playShieldThud();
     this.combo = 0;
     this.sessionIncorrect += 1;
     this.lifetimeIncorrect += 1;
-    localStorage.setItem('goc_total_incorrect', this.lifetimeIncorrect.toString());
+    storageSet('goc_total_incorrect', this.lifetimeIncorrect.toString());
     if (this.gameMode === 'campaign') {
       this.sessionCampaignTotal += 1;
     }
@@ -1180,8 +1244,10 @@ class GameOfChromesApp {
       deck.classList.add('shake-screen');
     }
 
-    this.dom.questFeedback.textContent = `🛡️ BLOCKED! Incorrect key combination. Hint: ${quest.hint}`;
-    this.dom.questFeedback.className = 'quest-feedback error';
+    if (!preserveFeedback) {
+      this.dom.questFeedback.textContent = `🛡️ BLOCKED! Incorrect key combination. Hint: ${quest.hint}`;
+      this.dom.questFeedback.className = 'quest-feedback error';
+    }
   }
 
   nextQuest() {
@@ -1209,7 +1275,7 @@ class GameOfChromesApp {
     const oldRank = this.currentRank;
     if (!Number.isFinite(this.xp)) this.xp = 0;
     this.xp += amount;
-    localStorage.setItem('goc_xp', this.xp.toString());
+    storageSet('goc_xp', this.xp.toString());
 
     this.currentRank = getRankForXP(this.xp);
     this.updateStatsUI();
@@ -1289,7 +1355,7 @@ class GameOfChromesApp {
 
   unlockAchievement(achievement) {
     this.unlockedAchievements.add(achievement.id);
-    localStorage.setItem('goc_achievements', JSON.stringify([...this.unlockedAchievements]));
+    storageSet('goc_achievements', JSON.stringify([...this.unlockedAchievements]));
 
     // Play achievement chime (avoid || fallback double-play when method returns undefined)
     if (typeof window.soundEngine.playAchievementChime === 'function') {
@@ -1298,15 +1364,20 @@ class GameOfChromesApp {
       window.soundEngine.playMagicChime();
     }
 
-    // Show toast notification
+    // Show toast notification (or queue until open modal closes)
     this.showAchievementToast(achievement);
   }
 
   showAchievementToast(achievement) {
     const container = this.dom.achievementToastContainer;
     if (!container) return;
-    // Don't cover Stats / Grimoire / rank-up while a full modal is open
-    if (document.body.classList.contains('goc-modal-open')) return;
+    // Queue while a modal is open so achievement toasts are never silently dropped
+    if (document.body.classList.contains('goc-modal-open')) {
+      if (!this.pendingAchievementToasts.some((a) => a.id === achievement.id)) {
+        this.pendingAchievementToasts.push(achievement);
+      }
+      return;
+    }
 
     const toast = document.createElement('div');
     toast.className = 'achievement-toast';
@@ -1326,9 +1397,19 @@ class GameOfChromesApp {
     }, 4200);
   }
 
+  flushPendingAchievementToasts() {
+    if (!this.pendingAchievementToasts.length) return;
+    const queued = this.pendingAchievementToasts.splice(0);
+    queued.forEach((ach, idx) => {
+      setTimeout(() => {
+        this.showAchievementToast(ach);
+      }, idx * 250);
+    });
+  }
+
   // --- Mastery Persistence ---
   saveMastery() {
-    localStorage.setItem('goc_mastery', JSON.stringify(this.masteryData));
+    storageSet('goc_mastery', JSON.stringify(this.masteryData));
   }
 
   // --- Stats Dashboard Rendering ---
@@ -1337,16 +1418,27 @@ class GameOfChromesApp {
     const totalCorrect = this.lifetimeCorrect;
     const totalAttempts = this.lifetimeCorrect + this.lifetimeIncorrect;
     const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
-    const avgReaction = this.reactionTimes.length > 0
-      ? Math.round(this.reactionTimes.reduce((a, b) => a + b, 0) / this.reactionTimes.length)
-      : null;
+
+    let lifetimeReactionSum = 0;
+    let lifetimeReactionCount = 0;
+    Object.values(this.masteryData).forEach((m) => {
+      if (m && Number.isFinite(m.totalReactionMs) && m.successes > 0) {
+        lifetimeReactionSum += m.totalReactionMs;
+        lifetimeReactionCount += m.successes;
+      }
+    });
+    const avgReaction = lifetimeReactionCount > 0
+      ? Math.round(lifetimeReactionSum / lifetimeReactionCount)
+      : (this.reactionTimes.length > 0
+        ? Math.round(this.reactionTimes.reduce((a, b) => a + b, 0) / this.reactionTimes.length)
+        : null);
     const totalMastered = Object.values(this.masteryData).filter(m => getMasteryLevel(m.successes) >= 3).length;
     const combatBest = this.combatHighScores.length > 0 ? Math.max(...this.combatHighScores.map(s => s.score)) : 0;
 
     // Update metric values
     if (this.dom.statTotalXP) this.dom.statTotalXP.textContent = this.xp.toLocaleString();
     if (this.dom.statAccuracy) this.dom.statAccuracy.textContent = `${accuracy}%`;
-    if (this.dom.statAvgReaction) this.dom.statAvgReaction.textContent = avgReaction ? `${avgReaction}ms` : '—';
+    if (this.dom.statAvgReaction) this.dom.statAvgReaction.textContent = avgReaction !== null ? `${avgReaction}ms` : '—';
     if (this.dom.statBestStreak) this.dom.statBestStreak.textContent = this.bestStreak.toString();
     if (this.dom.statMastered) this.dom.statMastered.textContent = `${totalMastered}/30`;
     if (this.dom.statCombatBest) this.dom.statCombatBest.textContent = combatBest.toString();
@@ -1436,6 +1528,7 @@ class GameOfChromesApp {
 
   // --- Game Modes (Campaign vs Trial by Combat) ---
   setMode(mode) {
+    this.cancelQuestTransition();
     this.gameMode = mode;
     this.combo = 0;
     this.updateComboUI();
@@ -1463,6 +1556,7 @@ class GameOfChromesApp {
 
     clearInterval(this.combatTimer);
     this.combatTimer = setInterval(() => {
+      if (this.isAnyGameModalOpen()) return;
       this.combatTimeLeft -= 1;
       if (this.dom.combatTimerDisplay) {
         this.dom.combatTimerDisplay.textContent = `${this.combatTimeLeft}s`;
@@ -1493,16 +1587,16 @@ class GameOfChromesApp {
     // Keep top 10
     this.combatHighScores.sort((a, b) => b.score - a.score);
     this.combatHighScores = this.combatHighScores.slice(0, 10);
-    localStorage.setItem('goc_combat_scores', JSON.stringify(this.combatHighScores));
+    storageSet('goc_combat_scores', JSON.stringify(this.combatHighScores));
 
-    // Check achievements after combat
-    this.checkAchievements();
-
+    const finalCombo = this.combo;
     window.soundEngine.playRankUpFanfare();
     this.dom.modalCrest.textContent = '🏆';
     this.dom.modalTitle.textContent = `TRIAL BY COMBAT ENDED!`;
-    this.dom.modalDesc.textContent = `Thou hast scored ${this.combatScore} XP in 60 seconds of glorious keyboard combat! ${this.combo > 3 ? `Final combo: ${this.combo}x!` : ''} Glory to House of Chrome!`;
+    this.dom.modalDesc.textContent = `Thou hast scored ${this.combatScore} XP in 60 seconds of glorious keyboard combat! ${finalCombo > 3 ? `Final combo: ${finalCombo}x!` : ''} Glory to House of Chrome!`;
     this.openGameModal(this.dom.modalBackdrop);
+    // Check achievements after opening modal so newly unlocked toasts queue and display on dismiss
+    this.checkAchievements();
     this.setMode('campaign');
   }
 

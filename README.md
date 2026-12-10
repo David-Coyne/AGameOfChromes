@@ -27,33 +27,53 @@ A dark, dramatic medieval-fantasy gamified trainer designed to forge muscle memo
    - Live visual keycap press feedback and combo streaks.
 
 4. **Feudal Progression & Gamification**:
-   - **XP & Leveling System**: Earn $+50\text{ XP}$ per strike, plus combo multipliers for rapid success.
-   - **8 Feudal Ranks**: Progress from *Peasant of the Cursor* up to *High King of the Iron Browser*.
+   - **XP & Leveling System**: Earn $+50\text{ XP}$ per strike, plus combo multipliers and critical hit bonuses for rapid success.
+   - **12 Feudal Ranks**: Progress from *Noob of the Cursor* up to *Supreme GigaChad Emperor*.
    - **Fire Streak Tracker**: Persistent daily streak tracking stored in `localStorage`.
    - **2 Game Modes**:
-     - *Campaign Mode*: Storyline quests through the Realm of Tabs.
+     - *Campaign Mode*: 30 progressive quests across 6 Realms.
      - *Trial by Combat*: 60-second rapid-fire survival speedrun.
-   - **The Grand Grimoire**: Complete interactive registry allowing freeform training on any specific shortcut.
+   - **The Grand Grimoire & War Room**: Complete interactive shortcut library, per-shortcut mastery tracking, and achievement trophies.
 
 5. **Procedural Web Audio Synthesizer**:
    - Zero external MP3/WAV dependencies! Uses the HTML5 Web Audio API to synthesize metallic sword clashes, shield blocks, trumpet rank fanfares, and magical chimes in real-time.
 
 ---
 
-## 📜 Included Shortcut Registry
+## 📜 Included Shortcut Registry (30 Shortcuts Across 6 Realms)
 
-| Action | macOS Shortcut | Windows / Linux Shortcut | Lore Challenge |
+| Realm | Action | macOS Shortcut | Windows / Linux Shortcut |
 | :--- | :--- | :--- | :--- |
-| **Close Tab** | `⌘ + W` | `Ctrl + W` | *Banish the Rogue Tab* |
-| **Open New Tab** | `⌘ + T` | `Ctrl + T` | *Summon a Fresh Realm* |
-| **Reopen Closed Tab** | `⌘ + ⇧ + T` | `Ctrl + Shift + T` | *Resurrect the Fallen Scroll* |
-| **Switch to Next Tab** | `⌘ + ⌥ + →` or `Ctrl + Tab` | `Ctrl + Tab` or `Ctrl + PgDown` | *March to the Next Citadel* |
-| **Focus Address Bar** | `⌘ + L` | `Ctrl + L` | *Illuminate the Omnibox Spire* |
-| **Bookmark Page** | `⌘ + D` | `Ctrl + D` | *Enchant with Star Sigil* |
-| **Shadow Realm (Incognito)**| `⌘ + ⇧ + N` | `Ctrl + Shift + N` | *Cloak into the Shadow Realm* |
-| **Scry Page (Find)** | `⌘ + F` | `Ctrl + F` | *Scry the Runes (Find)* |
-| **Chronicle (History)** | `⌘ + Y` / `⌘ + H` | `Ctrl + H` | *Unroll the Chronicle of Past*|
-| **Magnify Map (Zoom In)** | `⌘ + +` | `Ctrl + +` | *Magnify the Arcane Map* |
+| **The Iron Tabs** | Close Tab | `⌘ + W` | `Ctrl + W` |
+| **The Iron Tabs** | Open New Tab | `⌘ + T` | `Ctrl + T` |
+| **The Iron Tabs** | Reopen Closed Tab | `⌘ + ⇧ + T` | `Ctrl + Shift + T` |
+| **The Iron Tabs** | Switch to Next Tab | `⌘ + ⌥ + →` or `Ctrl + Tab` | `Ctrl + Tab` |
+| **The Iron Tabs** | Switch to Previous Tab | `⌘ + ⌥ + ←` or `Ctrl + Shift + Tab` | `Ctrl + Shift + Tab` |
+| **The Navigator's Guild** | Focus Address Bar | `⌘ + L` | `Ctrl + L` |
+| **The Navigator's Guild** | Go Back | `⌘ + [` | `Alt + ←` |
+| **The Navigator's Guild** | Go Forward | `⌘ + ]` | `Alt + →` |
+| **The Navigator's Guild** | Reload Page | `⌘ + R` / `F5` | `Ctrl + R` / `F5` |
+| **The Navigator's Guild** | Hard Reload | `⌘ + ⇧ + R` | `Ctrl + Shift + R` |
+| **The Arcane Library** | Find in Page | `⌘ + F` | `Ctrl + F` |
+| **The Arcane Library** | Bookmark Page | `⌘ + D` | `Ctrl + D` |
+| **The Arcane Library** | Print Page | `⌘ + P` | `Ctrl + P` |
+| **The Arcane Library** | Save Page | `⌘ + S` | `Ctrl + S` |
+| **The Arcane Library** | View Page Source | `⌘ + ⌥ + U` | `Ctrl + U` |
+| **The Shadow Realm** | Open Incognito Window | `⌘ + ⇧ + N` | `Ctrl + Shift + N` |
+| **The Shadow Realm** | Open History | `⌘ + Y` / `⌘ + H` | `Ctrl + H` |
+| **The Shadow Realm** | Open Downloads | `⌘ + ⇧ + J` | `Ctrl + J` |
+| **The Shadow Realm** | Toggle Bookmarks Bar | `⌘ + ⇧ + B` | `Ctrl + Shift + B` |
+| **The Shadow Realm** | Clear Browsing Data | `⌘ + ⇧ + Delete` | `Ctrl + Shift + Delete` |
+| **The Sorcerer's Lens** | Zoom In | `⌘ + +` | `Ctrl + +` |
+| **The Sorcerer's Lens** | Zoom Out | `⌘ + −` | `Ctrl + −` |
+| **The Sorcerer's Lens** | Reset Zoom | `⌘ + 0` | `Ctrl + 0` |
+| **The Sorcerer's Lens** | Toggle Fullscreen | `F11` | `F11` |
+| **The Sorcerer's Lens** | Jump to Tab 1 | `⌘ + 1` | `Ctrl + 1` |
+| **The Forge of DevTools** | Open DevTools | `F12` / `⌘ + ⌥ + I` | `F12` / `Ctrl + Shift + I` |
+| **The Forge of DevTools** | Open Console | `⌘ + ⌥ + J` | `Ctrl + Shift + J` |
+| **The Forge of DevTools** | Inspect Element | `⌘ + ⌥ + C` | `Ctrl + Shift + C` |
+| **The Forge of DevTools** | Toggle Device Toolbar | `⌘ + ⇧ + M` | `Ctrl + Shift + M` |
+| **The Forge of DevTools** | Open Performance Panel | `⌘ + ⇧ + E` | `Ctrl + Shift + E` |
 
 ---
 
@@ -82,12 +102,15 @@ Then open `http://localhost:8080` in Google Chrome.
 ## ⚔️ Architecture & File Structure
 
 ```
-mysterious-brahmagupta/
+AGameOfChromes/
 ├── index.html       # Semantic single-page application structure & UI frames
 ├── styles.css       # High-fantasy design system, animations, gold trims, responsive layout
 ├── audio.js         # Procedural Web Audio API sound synthesis engine
-├── shortcuts.js     # Shortcut registry, OS key mapping & matching algorithms
+├── shortcuts.js     # 30-shortcut registry, OS key mapping & matching algorithms
 ├── browser-sim.js   # Interactive Mock Iron Browser DOM state controller
-├── app.js           # Main game loop, XP/rank state machine, localStorage manager
+├── app.js           # Main game loop, XP/rank state machine, Keyboard Lock & stats manager
+├── run.bat          # Windows launcher (starts serve.ps1)
+├── serve.ps1        # Local static HTTP server on port 8080
+├── serve2.ps1       # Alternate local static HTTP server on port 8090
 └── README.md        # Documentation and guide
 ```

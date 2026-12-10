@@ -4,6 +4,8 @@
 $port = 8080
 $url = "http://localhost:$port/"
 $folder = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
+$rootPath = [System.IO.Path]::GetFullPath($folder)
+if (-not $rootPath.EndsWith('\')) { $rootPath += '\' }
 
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add($url)
@@ -27,9 +29,15 @@ try {
 
             $path = $request.Url.LocalPath
             if ($path -eq "/" -or $path -eq "") { $path = "/index.html" }
-            $filePath = Join-Path $folder ($path.TrimStart('/').Replace('/', '\'))
+            $relativePath = $path.TrimStart('/').Replace('/', '\')
+            $filePath = [System.IO.Path]::GetFullPath((Join-Path $rootPath $relativePath))
 
-            if (Test-Path $filePath -PathType Leaf) {
+            if (-not $filePath.StartsWith($rootPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $response.StatusCode = 403
+                $errBytes = [System.Text.Encoding]::UTF8.GetBytes("403 Forbidden")
+                $response.ContentLength64 = $errBytes.Length
+                $response.OutputStream.Write($errBytes, 0, $errBytes.Length)
+            } elseif (Test-Path $filePath -PathType Leaf) {
                 $bytes = [System.IO.File]::ReadAllBytes($filePath)
                 $ext = [System.IO.Path]::GetExtension($filePath).ToLower()
 

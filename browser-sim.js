@@ -315,7 +315,7 @@ class BrowserSimulator {
     this.nextTabId = 4;
     this.isIncognito = false;
     this.zoomLevel = 100;
-    this.bookmarks = ['doge', 'thisisfine', 'stonks', 'popcat', 'galaxybrain', 'drake', 'gigachad'];
+    this.bookmarks = ['thisisfine', 'stonks', 'popcat', 'galaxybrain', 'drake', 'gigachad'];
     this.omniboxFocused = false;
     this.findOverlayOpen = false;
     this.historyPanelOpen = false;
@@ -340,7 +340,93 @@ class BrowserSimulator {
     this.saveToastVisible = false;
     this.findHighlightActive = false;
 
+    // Tracked timers so later actions cancel stale re-renders / focus steals
+    this._reloadTimer = null;
+    this._printTimer = null;
+    this._saveTimer = null;
+    this._clearDataTimer = null;
+    this._inspectOpenTimer = null;
+    this._inspectSweep = null;
+    this._tabAnimTimer = null;
+    this._closeTabTimer = null;
+    this._focusTimer = null;
+
     this.render();
+  }
+
+  cancelPendingFocus() {
+    if (this._focusTimer) {
+      clearTimeout(this._focusTimer);
+      this._focusTimer = null;
+    }
+  }
+
+  restoreDownloadsTabMetadata() {
+    this.tabs.forEach((tab) => {
+      if (tab._prevUrl) {
+        tab.url = tab._prevUrl;
+        tab.title = tab._prevTitle || tab.title;
+        tab.icon = tab._prevIcon || tab.icon;
+        delete tab._prevUrl;
+        delete tab._prevTitle;
+        delete tab._prevIcon;
+      }
+    });
+  }
+
+  closeDownloadsPage() {
+    this.downloadsPageOpen = false;
+    this.restoreDownloadsTabMetadata();
+  }
+
+  clearTransientOverlays(actionType = '') {
+    clearTimeout(this._printTimer);
+    this._printTimer = null;
+    clearTimeout(this._saveTimer);
+    this._saveTimer = null;
+    clearTimeout(this._clearDataTimer);
+    this._clearDataTimer = null;
+    clearTimeout(this._inspectOpenTimer);
+    this._inspectOpenTimer = null;
+    clearInterval(this._inspectSweep);
+    this._inspectSweep = null;
+    this.cancelPendingFocus();
+
+    if (actionType !== 'view_source') this.sourceOverlayOpen = false;
+    if (actionType !== 'open_downloads') {
+      this.closeDownloadsPage();
+      this.downloadsShelfOpen = false;
+    }
+    if (actionType !== 'print_page') this.printOverlayOpen = false;
+    if (actionType !== 'save_page') this.saveToastVisible = false;
+    if (actionType !== 'clear_data') this.clearDataDialogOpen = false;
+    if (actionType !== 'find_on_page') {
+      this.findOverlayOpen = false;
+      this.findHighlightActive = false;
+    }
+    if (actionType !== 'open_history') this.historyPanelOpen = false;
+    if (actionType !== 'inspect_element') this.inspectMode = false;
+    if (
+      actionType !== 'open_devtools' &&
+      actionType !== 'open_console' &&
+      actionType !== 'open_performance' &&
+      actionType !== 'inspect_element'
+    ) {
+      this.devtoolsOpen = false;
+    }
+  }
+
+  scheduleTabAnimClear(tabId, delay = 450) {
+    clearTimeout(this._tabAnimTimer);
+    this._tabAnimTimer = setTimeout(() => {
+      this._tabAnimTimer = null;
+      this.animTabId = null;
+      this.animTabClass = '';
+      const tabEl = this.container?.querySelector(`.chrome-tab[data-id="${tabId}"]`);
+      if (tabEl) {
+        tabEl.classList.remove('tab-entering', 'tab-switched-pulse', 'tab-spotlight-beacon');
+      }
+    }, delay);
   }
 
   getActiveTab() {
@@ -493,19 +579,24 @@ class BrowserSimulator {
         </div>
 
         <!-- Webpage Viewport Area (Displaying Clean Meme Pictures) -->
-        <div class="chrome-viewport ${this.isReloading ? 'reloading' : ''} ${this.inspectMode ? 'inspect-cursor' : ''} ${this.deviceMode ? 'device-mode-on' : ''} ${this.findHighlightActive ? 'find-highlights-on' : ''}" id="simViewport" style="transform: scale(${this.zoomLevel / 100}); transform-origin: top left;">
-          ${this.deviceMode ? '<div class="chrome-device-frame"><div class="chrome-device-notch"></div>' : ''}
-          ${this.renderViewportContent()}
+        <div class="chrome-viewport ${this.isReloading ? 'reloading' : ''} ${this.inspectMode ? 'inspect-cursor' : ''} ${this.deviceMode ? 'device-mode-on' : ''} ${this.findHighlightActive ? 'find-highlights-on' : ''}" id="simViewport">
+          <div class="chrome-viewport-zoom-layer" style="transform: scale(${this.zoomLevel / 100}); transform-origin: top center;">
+            ${this.deviceMode ? '<div class="chrome-device-frame"><div class="chrome-device-notch"></div>' : ''}
+            ${this.renderViewportContent()}
+            ${this.deviceMode ? '</div>' : ''}
+          </div>
           ${this.inspectMode ? this.renderInspectOverlay() : ''}
           ${this.findHighlightActive ? this.renderFindHighlights() : ''}
-          ${this.deviceMode ? '</div>' : ''}
-        </div>
 
-        <!-- Chrome Find in Page Overlay -->
-        <div class="chrome-find-bar ${this.findOverlayOpen ? 'active' : ''}" id="simFindBar">
-          <input type="text" class="chrome-find-input" id="simFindInput" value="shortcuts" placeholder="Find in page..." />
-          <span class="chrome-find-status">${this.findHighlightActive ? '2/4' : '1/3'}</span>
-          <button class="chrome-find-btn" id="simFindClose">✕</button>
+          <!-- Chrome Find in Page Overlay (inside viewport below toolbar) -->
+          <div class="chrome-find-bar ${this.findOverlayOpen ? 'active' : ''}" id="simFindBar">
+            <input type="text" class="chrome-find-input" id="simFindInput" value="shortcuts" placeholder="Find in page..." />
+            <span class="chrome-find-status">${this.findHighlightActive ? '2/4' : '1/3'}</span>
+            <button class="chrome-find-btn" id="simFindClose">✕</button>
+          </div>
+
+          ${this.downloadsPageOpen ? this.renderDownloadsPage() : ''}
+          ${this.sourceOverlayOpen ? this.renderSourceOverlay() : ''}
         </div>
 
         <!-- Downloads shelf (Chrome bottom bar) -->
@@ -520,8 +611,6 @@ class BrowserSimulator {
             <button class="chrome-find-btn" id="simCloseDownloads" type="button">✕</button>
           </div>
         </div>
-
-        ${this.downloadsPageOpen ? this.renderDownloadsPage() : ''}
 
         <!-- Chrome History Side Drawer -->
         <div class="chrome-history-drawer ${this.historyPanelOpen ? 'open' : ''}" id="simHistoryDrawer">
@@ -540,7 +629,6 @@ class BrowserSimulator {
 
         ${this.devtoolsOpen ? this.renderDevToolsDock() : ''}
         ${this.clearDataDialogOpen ? this.renderClearDataDialog() : ''}
-        ${this.sourceOverlayOpen ? this.renderSourceOverlay() : ''}
         ${this.printOverlayOpen ? this.renderPrintOverlay() : ''}
         ${this.saveToastVisible ? this.renderSaveToast() : ''}
       </div>
@@ -786,6 +874,9 @@ class BrowserSimulator {
   }
 
   renderViewportContent() {
+    const enterClass = this.isAnimEntering ? 'meme-shockwave-reveal' : '';
+    this.isAnimEntering = false;
+
     const activeTab = this.getActiveTab();
     if (!activeTab) {
       return `
@@ -798,7 +889,6 @@ class BrowserSimulator {
     }
 
     const meme = MEME_PICTURES[activeTab.memeKey] || MEME_PICTURES.doge;
-    const enterClass = this.isAnimEntering ? 'meme-shockwave-reveal' : '';
     return `
       <div class="chrome-webpage-surface ${enterClass}">
         <div class="webpage-meta-header">
@@ -964,7 +1054,7 @@ class BrowserSimulator {
     const closeDlPage = this.container.querySelector('#simCloseDownloadsPage');
     if (closeDlPage) {
       closeDlPage.addEventListener('click', () => {
-        this.downloadsPageOpen = false;
+        this.closeDownloadsPage();
         this.render();
       });
     }
@@ -1068,9 +1158,11 @@ class BrowserSimulator {
   }
 
   reloadActiveTab() {
+    clearTimeout(this._reloadTimer);
     this.isReloading = true;
     this.render();
-    setTimeout(() => {
+    this._reloadTimer = setTimeout(() => {
+      this._reloadTimer = null;
       this.isReloading = false;
       this.render();
     }, 300);
@@ -1080,6 +1172,7 @@ class BrowserSimulator {
   // --- Shortcut Actions Integration with Live Animations ---
   executeSimAction(actionType) {
     let feedback = '';
+    this.clearTransientOverlays(actionType);
 
     switch (actionType) {
       case 'close_active_tab':
@@ -1208,7 +1301,9 @@ class BrowserSimulator {
 
     // 3. Render after brief tab collapse animation
     this.isAnimEntering = true;
-    setTimeout(() => {
+    clearTimeout(this._closeTabTimer);
+    this._closeTabTimer = setTimeout(() => {
+      this._closeTabTimer = null;
       this.render();
       const newActive = this.getActiveTab();
       const nextTitle = newActive ? newActive.title.split(' - ')[0] : 'None';
@@ -1240,7 +1335,9 @@ class BrowserSimulator {
       }
 
       this.isAnimEntering = true;
-      setTimeout(() => {
+      clearTimeout(this._closeTabTimer);
+      this._closeTabTimer = setTimeout(() => {
+        this._closeTabTimer = null;
         this.render();
         this.showHeroBadge('TAB CLOSED!', `Closed "${closed.title.split(' - ')[0]}"`, '✕');
       }, 200);
@@ -1275,10 +1372,7 @@ class BrowserSimulator {
     this.render();
     this.showHeroBadge('NEW TAB SUMMONED!', `${meme.title.split(' - ')[0]} Spawned!`, '🚀');
 
-    setTimeout(() => {
-      this.animTabId = null;
-      this.animTabClass = '';
-    }, 500);
+    this.scheduleTabAnimClear(newTab.id, 500);
 
     return `Opened tab: "${meme.title.split(' - ')[0]}"`;
   }
@@ -1307,10 +1401,7 @@ class BrowserSimulator {
     this.render();
     this.showHeroBadge('TAB RESURRECTED!', `${restored.title.split(' - ')[0]} Restored to Life!`, '✨');
 
-    setTimeout(() => {
-      this.animTabId = null;
-      this.animTabClass = '';
-    }, 500);
+    this.scheduleTabAnimClear(restored.id, 500);
 
     return `Reopened tab: "${restored.title.split(' - ')[0]}"`;
   }
@@ -1326,10 +1417,7 @@ class BrowserSimulator {
     this.isAnimEntering = true;
     this.triggerWarpSweep();
     this.render();
-    setTimeout(() => {
-      this.animTabId = null;
-      this.animTabClass = '';
-    }, 450);
+    this.scheduleTabAnimClear(id, 450);
   }
 
   switchNextTabWithAnim() {
@@ -1352,10 +1440,7 @@ class BrowserSimulator {
     this.render();
     this.showHeroBadge('SWITCHED TAB!', `${nextTab.title.split(' - ')[0]} Active!`, '🔄');
 
-    setTimeout(() => {
-      this.animTabId = null;
-      this.animTabClass = '';
-    }, 450);
+    this.scheduleTabAnimClear(nextTab.id, 450);
 
     return `Switched to: "${nextTab.title.split(' - ')[0]}"`;
   }
@@ -1378,7 +1463,9 @@ class BrowserSimulator {
 
   focusOmnibox() {
     this.omniboxFocused = true;
-    setTimeout(() => {
+    this.cancelPendingFocus();
+    this._focusTimer = setTimeout(() => {
+      this._focusTimer = null;
       const input = document.getElementById('simOmniboxInput');
       if (input) {
         input.focus();
@@ -1397,8 +1484,13 @@ class BrowserSimulator {
       starBtn.classList.add('star-burst-anim');
     }
     const activeTab = this.getActiveTab();
+    const isNowBookmarked = !!(activeTab && this.bookmarks.includes(activeTab.memeKey));
     const name = activeTab ? activeTab.title.split(' - ')[0] : 'Page';
-    this.showHeroBadge('PAGE BOOKMARKED!', `${name} Affixed to Chrome Favorites!`, '⭐');
+    if (isNowBookmarked) {
+      this.showHeroBadge('PAGE BOOKMARKED!', `${name} Affixed to Chrome Favorites!`, '⭐');
+    } else {
+      this.showHeroBadge('BOOKMARK REMOVED!', `${name} Unpinned from Chrome Favorites`, '☆');
+    }
     return res;
   }
 
@@ -1438,7 +1530,9 @@ class BrowserSimulator {
     this.render();
     if (this.findOverlayOpen) {
       this.showHeroBadge('FIND ON PAGE!', 'Matches highlighted in the scroll', '🔍');
-      setTimeout(() => {
+      this.cancelPendingFocus();
+      this._focusTimer = setTimeout(() => {
+        this._focusTimer = null;
         const input = this.container.querySelector('#simFindInput');
         if (input) {
           input.focus();
@@ -1491,10 +1585,7 @@ class BrowserSimulator {
     this.render();
     this.showHeroBadge('PREVIOUS TAB!', `${prevTab.title.split(' - ')[0]} Active!`, '🔄');
 
-    setTimeout(() => {
-      this.animTabId = null;
-      this.animTabClass = '';
-    }, 450);
+    this.scheduleTabAnimClear(prevTab.id, 450);
 
     return `Switched to: "${prevTab.title.split(' - ')[0]}"`;
   }
@@ -1543,9 +1634,13 @@ class BrowserSimulator {
     this.sourceOverlayOpen = false;
     this.render();
     this.showHeroBadge('PRINT PREVIEW!', 'Preparing parchment copy', '🖨️');
-    setTimeout(() => {
-      this.printOverlayOpen = false;
-      this.render();
+    clearTimeout(this._printTimer);
+    this._printTimer = setTimeout(() => {
+      this._printTimer = null;
+      if (this.printOverlayOpen) {
+        this.printOverlayOpen = false;
+        this.render();
+      }
     }, 2200);
     return 'Print dialog opened!';
   }
@@ -1554,9 +1649,13 @@ class BrowserSimulator {
     this.saveToastVisible = true;
     this.render();
     this.showHeroBadge('PAGE ENGRAVED!', 'Saved for offline viewing', '💾');
-    setTimeout(() => {
-      this.saveToastVisible = false;
-      this.render();
+    clearTimeout(this._saveTimer);
+    this._saveTimer = setTimeout(() => {
+      this._saveTimer = null;
+      if (this.saveToastVisible) {
+        this.saveToastVisible = false;
+        this.render();
+      }
     }, 2000);
     return 'Page saved to scroll archive!';
   }
@@ -1585,6 +1684,7 @@ class BrowserSimulator {
     if (active) {
       active._prevUrl = active._prevUrl || active.url;
       active._prevTitle = active._prevTitle || active.title;
+      active._prevIcon = active._prevIcon || active.icon;
       active.url = 'chrome://downloads';
       active.title = 'Downloads';
       active.icon = '📦';
@@ -1608,7 +1708,9 @@ class BrowserSimulator {
     this.triggerLaserSlash();
     this.render();
     this.showHeroBadge('CLEAR DATA DIALOG!', 'Purge the chronicles', '🧹');
-    setTimeout(() => {
+    clearTimeout(this._clearDataTimer);
+    this._clearDataTimer = setTimeout(() => {
+      this._clearDataTimer = null;
       if (this.clearDataDialogOpen) {
         this.clearDataDialogOpen = false;
         this.render();
@@ -1670,7 +1772,7 @@ class BrowserSimulator {
     this.devtoolsTab = tab;
     // Clear overlays that would cover the dock (downloads page was z-index above dock)
     this.sourceOverlayOpen = false;
-    this.downloadsPageOpen = false;
+    this.closeDownloadsPage();
     this.printOverlayOpen = false;
     this.clearDataDialogOpen = false;
     this.findOverlayOpen = false;
@@ -1715,7 +1817,7 @@ class BrowserSimulator {
     clearTimeout(this._inspectOpenTimer);
     clearInterval(this._inspectSweep);
 
-    this.downloadsPageOpen = false;
+    this.closeDownloadsPage();
     this.sourceOverlayOpen = false;
     this.printOverlayOpen = false;
     this.clearDataDialogOpen = false;

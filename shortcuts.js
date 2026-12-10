@@ -116,7 +116,7 @@ const SHORTCUTS = [
       windows: { display: ['Ctrl', 'Tab'], meta: false, ctrl: true, shift: false, alt: false, key: 'tab' }
     },
     simAction: 'next_tab',
-    hint: 'March across tabs using Ctrl + Tab or Alt + Right.'
+    hint: 'March across tabs using Ctrl + Tab (Mac: Cmd + Option + Right).'
   },
   {
     id: 'prev_tab',
@@ -609,10 +609,14 @@ function matchesShortcut(event, quest, currentOS) {
   if (reqPrimary !== primaryModPressed) return false;
   if (reqAlt !== altPressed) return false;
 
-  // Shift matching, with exception for plus/equal (Shift may be held to type '+')
+  // Shift matching, with exception for +/- (Shift may be held to type '+' or '_')
   if (reqShift !== shiftPressed) {
-    const isPlusReq = Array.isArray(req.key) ? req.key.includes('+') : req.key === '+';
-    if (!(isPlusReq && (pressedKey === '+' || pressedKey === '='))) {
+    const reqKeys = Array.isArray(req.key) ? req.key : [req.key];
+    const isPlusReq = reqKeys.includes('+');
+    const isMinusReq = reqKeys.includes('-');
+    const plusOk = isPlusReq && (pressedKey === '+' || pressedKey === '=' || pressedCode === 'equal');
+    const minusOk = isMinusReq && (pressedKey === '-' || pressedKey === '_' || pressedCode === 'minus');
+    if (!plusOk && !minusOk) {
       return false;
     }
   }
