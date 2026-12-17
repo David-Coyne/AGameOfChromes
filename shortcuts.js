@@ -1,14 +1,12 @@
 /**
- * A Game of Chromes - Shortcuts & Quest Registry
- * Infused with popular internet meme challenges, key combinations, and OS mapping logic.
+ * A Game of Chromes — Rites of Rule, houses, campaign acts, and key matching.
+ * Chrome shortcuts are the player's skill. Names are original homage, not licensed lore.
  */
 
-// OS Detection
 function detectOS() {
   const nav = window.navigator;
   const userAgent = (nav.userAgent || '').toLowerCase();
   const platform = (nav.platform || '').toLowerCase();
-  // Prefer userAgentData when available (platform is deprecated / unreliable)
   const uaDataPlatform = nav.userAgentData?.platform?.toLowerCase?.() || '';
   if (
     uaDataPlatform.includes('mac') ||
@@ -18,516 +16,592 @@ function detectOS() {
   ) {
     return 'mac';
   }
-  return 'windows'; // Default to Windows/Linux (Ctrl keymap)
+  return 'windows';
 }
 
-const REALMS = [
-  { id: 'iron_tabs', name: 'The Iron Tabs', icon: '📑', description: 'Master the ancient art of tab warfare' },
-  { id: 'navigator_guild', name: "The Navigator's Guild", icon: '🧭', description: 'Chart your course through the browser realm' },
-  { id: 'arcane_library', name: 'The Arcane Library', icon: '📖', description: 'Unlock the secrets of page mastery' },
-  { id: 'shadow_realm', name: 'The Shadow Realm', icon: '🌑', description: 'Descend into the advanced browser arts' },
-  { id: 'sorcerers_lens', name: "The Sorcerer's Lens", icon: '🔮', description: 'Bend the viewport to your will' },
-  { id: 'devtools_forge', name: 'The Forge of DevTools', icon: '⚒️', description: 'Harness the power of Chrome DevTools' }
-];
-
-// Fantasy & Meme Ranks Progression
-const RANKS = [
-  { rank: 1, title: 'Noob of the Cursor', minXP: 0, maxXP: 100, icon: '📜', badge: 'Mouse Clicker' },
-  { rank: 2, title: 'Squire of the Shortcut', minXP: 100, maxXP: 250, icon: '🐕', badge: 'Doge Apprentice' },
-  { rank: 3, title: 'Knight of the Keymap', minXP: 250, maxXP: 500, icon: '🐱', badge: 'PopCat Striker' },
-  { rank: 4, title: 'Lord of the Stonks', minXP: 500, maxXP: 850, icon: '📈', badge: 'Diamond Hands' },
-  { rank: 5, title: 'High Warden of Tabs', minXP: 850, maxXP: 1300, icon: '☕', badge: 'This Is Fine Guy' },
-  { rank: 6, title: 'Keeper of the Realms', minXP: 1300, maxXP: 1850, icon: '🗝️', badge: 'Realm Keeper' },
-  { rank: 7, title: 'Hand of the Browser', minXP: 1850, maxXP: 2500, icon: '👑', badge: 'Keyboard Chad' },
-  { rank: 8, title: 'Archmage of the Omnibox', minXP: 2500, maxXP: 3300, icon: '🧠', badge: 'Galaxy Brain' },
-  { rank: 9, title: 'DevTools Forgemaster', minXP: 3300, maxXP: 4200, icon: '⚒️', badge: 'Code Whisperer' },
-  { rank: 10, title: 'Shadow Realm Navigator', minXP: 4200, maxXP: 5200, icon: '🌑', badge: 'Incognito Master' },
-  { rank: 11, title: 'Grand Master of Chrome', minXP: 5200, maxXP: 6500, icon: '🐉', badge: 'Dragon Rider' },
-  { rank: 12, title: 'Supreme GigaChad Emperor', minXP: 6500, maxXP: Infinity, icon: '🗿', badge: 'GigaChad Emperor' }
-];
-
-function getRankForXP(xp) {
-  for (let i = RANKS.length - 1; i >= 0; i--) {
-    if (xp >= RANKS[i].minXP) {
-      return RANKS[i];
-    }
+const HOUSES = [
+  {
+    id: 'frostbane',
+    name: 'House Frostbane',
+    seat: 'Northwatch',
+    words: 'Winter Keeps Its Own',
+    blurb: 'Wardens of the ice road. You begin with four crowns instead of three.',
+    bonus: { hearts: 4, sellswords: 1, threatTime: 1, comboMult: 1 },
+    accent: '#9ec5e8',
+    ink: '#d7e7f5',
+    sigil: 'elk'
+  },
+  {
+    id: 'goldmere',
+    name: 'House Goldmere',
+    seat: 'Rockvale',
+    words: 'Gold Remembers',
+    blurb: 'Lenders of the realm. Three sellsword contracts to auto-cast a rite.',
+    bonus: { hearts: 3, sellswords: 3, threatTime: 1, comboMult: 1 },
+    accent: '#d4af37',
+    ink: '#f3e6b0',
+    sigil: 'stag'
+  },
+  {
+    id: 'stormwake',
+    name: 'House Stormwake',
+    seat: 'Tidehall',
+    words: 'Ours Is the Gale',
+    blurb: 'Raiders of the blackwater. Combos pay extra prestige.',
+    bonus: { hearts: 3, sellswords: 1, threatTime: 1, comboMult: 1.5 },
+    accent: '#6ec8b8',
+    ink: '#c8f0ea',
+    sigil: 'kraken'
+  },
+  {
+    id: 'emberwyrm',
+    name: 'House Emberwyrm',
+    seat: 'Ashlands',
+    words: 'Fire Answers Fire',
+    blurb: 'Last of the old flame. Enemy rites burn slower — more time to answer.',
+    bonus: { hearts: 3, sellswords: 1, threatTime: 1.28, comboMult: 1 },
+    accent: '#e25822',
+    ink: '#ffd0b0',
+    sigil: 'wyrm'
   }
-  return RANKS[0];
-}
+];
 
-// Main Shortcut Quest Registry (Meme Infused!)
-const SHORTCUTS = [
-  // Realm I: iron_tabs
+const ENEMY_HOUSES = [
+  { id: 'vex', name: 'House Vex', tint: '#c23b4a' },
+  { id: 'hollow', name: 'House Hollow', tint: '#7a6b8a' },
+  { id: 'cinder', name: 'House Cinder', tint: '#c45c26' },
+  { id: 'pale', name: 'The Pale Host', tint: '#8aa0b8' },
+  { id: 'rook', name: 'House Rook', tint: '#4a5d4a' },
+  { id: 'night', name: 'The Night Host', tint: '#6b7cff' }
+];
+
+const RITES = [
   {
     id: 'close_tab',
-    title: 'Slay the Rogue Doge Tab',
+    riteName: 'Banish Tab',
     actionName: 'Close Tab',
-    lore: 'Your RAM is burning at 99%! Close the active tab before Chrome ascends to the shadow realm!',
-    category: 'Tab Mastery',
-    difficulty: 'Squire',
-    realm: 'iron_tabs',
+    threatTitle: 'Spy Tab Nested',
+    threatLore: 'A rival nest has opened inside the Keep. Cut it out before it lays eggs.',
+    category: 'Tabs',
     keys: {
       mac: { display: ['⌘', 'W'], meta: true, ctrl: false, shift: false, alt: false, key: 'w' },
       windows: { display: ['Ctrl', 'W'], meta: false, ctrl: true, shift: false, alt: false, key: 'w' }
     },
-    simAction: 'close_active_tab',
-    hint: 'Press Ctrl + W (or Cmd + W).'
+    hint: 'Ctrl + W (Cmd + W)',
+    reserved: true
   },
   {
     id: 'new_tab',
-    title: 'Summon a Fresh Meme Tab',
+    riteName: 'Open War Tab',
     actionName: 'Open New Tab',
-    lore: 'We need more Stonks and Doge knowledge! Spawn a brand new tab in the Iron Browser!',
-    category: 'Tab Mastery',
-    difficulty: 'Squire',
-    realm: 'iron_tabs',
+    threatTitle: 'Council Needs a Chamber',
+    threatLore: 'The small council has no room to sit. Raise a fresh tab-chamber.',
+    category: 'Tabs',
     keys: {
       mac: { display: ['⌘', 'T'], meta: true, ctrl: false, shift: false, alt: false, key: 't' },
       windows: { display: ['Ctrl', 'T'], meta: false, ctrl: true, shift: false, alt: false, key: 't' }
     },
-    simAction: 'open_new_tab',
-    hint: 'Summon the magic of T alongside your modifier (Ctrl/Cmd + T).'
+    hint: 'Ctrl + T (Cmd + T)'
   },
   {
     id: 'reopen_closed_tab',
-    title: 'Resurrect the RickRoll Tab',
+    riteName: 'Resurrect Tab',
     actionName: 'Reopen Closed Tab',
-    lore: 'Never gonna give you up! Revive the lost tab you accidentally banished!',
-    category: 'Tab Mastery',
-    difficulty: 'Knight',
-    realm: 'iron_tabs',
+    threatTitle: 'A Banner Was Burned Too Soon',
+    threatLore: 'You dismissed an ally. Call the lost tab back from the ash.',
+    category: 'Tabs',
     keys: {
       mac: { display: ['⌘', '⇧', 'T'], meta: true, ctrl: false, shift: true, alt: false, key: 't' },
       windows: { display: ['Ctrl', 'Shift', 'T'], meta: false, ctrl: true, shift: true, alt: false, key: 't' }
     },
-    simAction: 'restore_closed_tab',
-    hint: 'Combine Ctrl/Cmd + Shift + T to resurrect the lost scroll.'
+    hint: 'Ctrl + Shift + T'
   },
   {
     id: 'next_tab',
-    title: 'Switch to PopCat Citadel',
-    actionName: 'Switch to Next Tab',
-    lore: 'The PopCat is popping at lightspeed! Advance your tactical focus to the next open tab immediately!',
-    category: 'Tab Mastery',
-    difficulty: 'Knight',
-    realm: 'iron_tabs',
+    riteName: 'Advance Focus',
+    actionName: 'Next Tab',
+    threatTitle: 'The Watch Must Wheel Right',
+    threatLore: 'The next battlement is under-manned. Shift the watch along the wall.',
+    category: 'Tabs',
     keys: {
       mac: { display: ['⌘', '⌥', '→'], meta: true, ctrl: false, shift: false, alt: true, key: 'arrowright' },
       windows: { display: ['Ctrl', 'Tab'], meta: false, ctrl: true, shift: false, alt: false, key: 'tab' }
     },
-    simAction: 'next_tab',
-    hint: 'March across tabs using Ctrl + Tab (Mac: Cmd + Option + Right).'
+    hint: 'Ctrl + Tab (Mac: Cmd + Option + Right)'
   },
   {
     id: 'prev_tab',
-    title: 'Fall Back to the Pepe Citadel',
-    actionName: 'Switch to Previous Tab',
-    lore: 'Tactical retreat! Fall back to the previous citadel before the enemy flanks you!',
-    category: 'Tab Mastery',
-    difficulty: 'Knight',
-    realm: 'iron_tabs',
+    riteName: 'Fall Back',
+    actionName: 'Previous Tab',
+    threatTitle: 'Flank on the Left Wall',
+    threatLore: 'The previous citadel is screaming. Wheel the watch backward.',
+    category: 'Tabs',
     keys: {
       mac: { display: ['⌘', '⌥', '←'], meta: true, ctrl: false, shift: false, alt: true, key: 'arrowleft' },
       windows: { display: ['Ctrl', 'Shift', 'Tab'], meta: false, ctrl: true, shift: true, alt: false, key: 'tab' }
     },
-    simAction: 'prev_tab',
-    hint: 'Retreat across tabs using Ctrl + Shift + Tab.'
+    hint: 'Ctrl + Shift + Tab'
   },
-
-  // Realm II: navigator_guild
   {
     id: 'focus_address_bar',
-    title: 'Illuminate the Omnibox Spire',
+    riteName: 'Light the Gate',
     actionName: 'Focus Address Bar',
-    lore: 'Type a new meme URL into the high Omnibox! Cast light onto the address bar!',
-    category: 'Navigation Spells',
-    difficulty: 'Squire',
-    realm: 'navigator_guild',
+    threatTitle: 'The Gate Is Dark',
+    threatLore: 'No raven can land. Illuminate the omnibox-spire.',
+    category: 'Road',
     keys: {
       mac: { display: ['⌘', 'L'], meta: true, ctrl: false, shift: false, alt: false, key: 'l' },
       windows: { display: ['Ctrl', 'L'], meta: false, ctrl: true, shift: false, alt: false, key: 'l' }
     },
-    simAction: 'focus_omnibox',
-    hint: 'Ignite the Light (L) of the Omnibox with Ctrl/Cmd + L.'
+    hint: 'Ctrl + L (Cmd + L)'
   },
   {
     id: 'go_back',
-    title: 'Retreat to the Previous Page',
+    riteName: 'Retreat a Page',
     actionName: 'Go Back',
-    lore: 'Retreat to the previous page! A wise warrior knows when to fall back!',
-    category: 'Navigation Spells',
-    difficulty: 'Squire',
-    realm: 'navigator_guild',
+    threatTitle: 'Ambush Ahead',
+    threatLore: 'The road is poisoned. Fall back to the last safe page.',
+    category: 'Road',
     keys: {
       mac: { display: ['⌘', '['], meta: true, ctrl: false, shift: false, alt: false, key: '[' },
       windows: { display: ['Alt', '←'], meta: false, ctrl: false, shift: false, alt: true, key: 'arrowleft' }
     },
-    simAction: 'go_back',
-    hint: 'Fall back with Alt + Left Arrow or Cmd + [.'
+    hint: 'Alt + Left (Cmd + [)'
   },
   {
     id: 'go_forward',
-    title: 'Charge into the Unknown',
+    riteName: 'Press On',
     actionName: 'Go Forward',
-    lore: 'Charge forward into uncharted meme territory!',
-    category: 'Navigation Spells',
-    difficulty: 'Squire',
-    realm: 'navigator_guild',
+    threatTitle: 'The Host Falters',
+    threatLore: 'Cowards would camp. Charge the next page.',
+    category: 'Road',
     keys: {
       mac: { display: ['⌘', ']'], meta: true, ctrl: false, shift: false, alt: false, key: ']' },
       windows: { display: ['Alt', '→'], meta: false, ctrl: false, shift: false, alt: true, key: 'arrowright' }
     },
-    simAction: 'go_forward',
-    hint: 'Charge ahead with Alt + Right Arrow or Cmd + ].'
+    hint: 'Alt + Right (Cmd + ])'
   },
   {
     id: 'reload_page',
-    title: 'Cast the Sacred Reload Spell',
+    riteName: 'Rally Reload',
     actionName: 'Reload Page',
-    lore: 'The page is corrupted! Cast the sacred reload spell!',
-    category: 'Navigation Spells',
-    difficulty: 'Squire',
-    realm: 'navigator_guild',
+    threatTitle: 'The Page Rots',
+    threatLore: 'Corruption crawls the stones. Cast the sacred reload.',
+    category: 'Road',
     keys: {
       mac: { display: ['⌘', 'R'], meta: true, ctrl: false, shift: false, alt: false, key: 'r' },
       windows: { display: ['Ctrl', 'R'], meta: false, ctrl: true, shift: false, alt: false, key: 'r' }
     },
-    simAction: 'reload_page',
-    hint: 'Press Ctrl/Cmd + R or F5 to refresh the realm.'
+    hint: 'Ctrl + R or F5'
   },
   {
     id: 'hard_reload',
-    title: 'Purge the Cache Corruption',
+    riteName: 'Purge Cache',
     actionName: 'Hard Reload',
-    lore: 'Even the cache has been poisoned! Purge everything and reload from the source!',
-    category: 'Navigation Spells',
-    difficulty: 'Knight',
-    realm: 'navigator_guild',
+    threatTitle: 'Poison in the Stores',
+    threatLore: 'Even the grain is spoiled. Burn the cache and reload from the source.',
+    category: 'Road',
     keys: {
       mac: { display: ['⌘', '⇧', 'R'], meta: true, ctrl: false, shift: true, alt: false, key: 'r' },
       windows: { display: ['Ctrl', 'Shift', 'R'], meta: false, ctrl: true, shift: true, alt: false, key: 'r' }
     },
-    simAction: 'hard_reload',
-    hint: 'Hard reload with Ctrl/Cmd + Shift + R.'
+    hint: 'Ctrl + Shift + R'
   },
-
-  // Realm III: arcane_library
   {
     id: 'find_on_page',
-    title: 'Scry the Runes (Find on Page)',
+    riteName: 'Scry the Page',
     actionName: 'Find in Page',
-    lore: 'Search the webpage for hidden Stonks and Doge runes with the Scrying bar!',
-    category: 'Navigation Spells',
-    difficulty: 'Squire',
-    realm: 'arcane_library',
+    threatTitle: 'A Cipher in the Stones',
+    threatLore: 'The maesters hid a name. Open the scrying bar and hunt it.',
+    category: 'Tower',
     keys: {
       mac: { display: ['⌘', 'F'], meta: true, ctrl: false, shift: false, alt: false, key: 'f' },
       windows: { display: ['Ctrl', 'F'], meta: false, ctrl: true, shift: false, alt: false, key: 'f' }
     },
-    simAction: 'find_on_page',
-    hint: 'Find (F) on page with Ctrl/Cmd + F.'
+    hint: 'Ctrl + F (Cmd + F)'
   },
   {
     id: 'bookmark_page',
-    title: 'Star as Gold Favourite',
+    riteName: 'Star the Page',
     actionName: 'Bookmark Page',
-    lore: 'You found the sacred Doge sanctuary! Bind this page into your Favourites Bookmarks bar!',
-    category: 'Favourites Archival',
-    difficulty: 'Knight',
-    realm: 'arcane_library',
+    threatTitle: 'A Pact Must Be Sealed',
+    threatLore: 'Mark this sanctuary with gold before it vanishes.',
+    category: 'Tower',
     keys: {
       mac: { display: ['⌘', 'D'], meta: true, ctrl: false, shift: false, alt: false, key: 'd' },
       windows: { display: ['Ctrl', 'D'], meta: false, ctrl: true, shift: false, alt: false, key: 'd' }
     },
-    simAction: 'bookmark_page',
-    hint: 'Affix the star of Destiny with Ctrl/Cmd + D.'
+    hint: 'Ctrl + D (Cmd + D)'
   },
   {
     id: 'print_page',
-    title: 'Preserve on Physical Parchment',
+    riteName: 'Press to Parchment',
     actionName: 'Print Page',
-    lore: 'The ancient scrolls must be preserved on physical parchment!',
-    category: 'Favourites Archival',
-    difficulty: 'Squire',
-    realm: 'arcane_library',
+    threatTitle: 'The Record Must Survive',
+    threatLore: 'Ink a physical copy. Memory is a liar; parchment is not.',
+    category: 'Tower',
     keys: {
       mac: { display: ['⌘', 'P'], meta: true, ctrl: false, shift: false, alt: false, key: 'p' },
       windows: { display: ['Ctrl', 'P'], meta: false, ctrl: true, shift: false, alt: false, key: 'p' }
     },
-    simAction: 'print_page',
-    hint: 'Print the page using Ctrl/Cmd + P.'
+    hint: 'Ctrl + P (Cmd + P)'
   },
   {
     id: 'save_page',
-    title: 'Engrave the Sacred Page',
+    riteName: 'Engrave Locally',
     actionName: 'Save Page',
-    lore: 'Engrave this sacred page into your local archives!',
-    category: 'Favourites Archival',
-    difficulty: 'Squire',
-    realm: 'arcane_library',
+    threatTitle: 'The Archive Demands Tribute',
+    threatLore: 'Carve this page into the local vault.',
+    category: 'Tower',
     keys: {
       mac: { display: ['⌘', 'S'], meta: true, ctrl: false, shift: false, alt: false, key: 's' },
       windows: { display: ['Ctrl', 'S'], meta: false, ctrl: true, shift: false, alt: false, key: 's' }
     },
-    simAction: 'save_page',
-    hint: 'Save it locally using Ctrl/Cmd + S.'
+    hint: 'Ctrl + S (Cmd + S)'
   },
   {
     id: 'view_source',
-    title: 'Peer Behind the Curtain',
+    riteName: 'Peer Behind the Veil',
     actionName: 'View Page Source',
-    lore: 'Peer behind the curtain! View the raw HTML source code of this realm!',
-    category: 'Favourites Archival',
-    difficulty: 'Lord',
-    realm: 'arcane_library',
+    threatTitle: 'Something Writes Beneath',
+    threatLore: 'Look at the raw bones of the page. The traitor is in the markup.',
+    category: 'Tower',
     keys: {
       mac: { display: ['⌘', '⌥', 'U'], meta: true, ctrl: false, shift: false, alt: true, key: 'u' },
       windows: { display: ['Ctrl', 'U'], meta: false, ctrl: true, shift: false, alt: false, key: 'u' }
     },
-    simAction: 'view_source',
-    hint: 'View source with Ctrl + U or Cmd + Option + U.'
+    hint: 'Ctrl + U (Cmd + Option + U)'
   },
-
-  // Realm IV: shadow_realm
   {
     id: 'incognito_realm',
-    title: 'Cloak into Incognito Shadow',
-    actionName: 'Open Incognito Window',
-    lore: 'FBI Agent meme is watching your history! Don the shadow cloak and open an Incognito Window!',
-    category: 'Shadow Arts',
-    difficulty: 'Lord',
-    realm: 'shadow_realm',
+    riteName: 'Don the Night Cloak',
+    actionName: 'Open Incognito',
+    threatTitle: 'Eyes on the Chronicle',
+    threatLore: 'Spies read your history. Open a cloaked window.',
+    category: 'Shadow',
     keys: {
       mac: { display: ['⌘', '⇧', 'N'], meta: true, ctrl: false, shift: true, alt: false, key: 'n' },
       windows: { display: ['Ctrl', 'Shift', 'N'], meta: false, ctrl: true, shift: true, alt: false, key: 'n' }
     },
-    simAction: 'toggle_incognito',
-    hint: 'Invoke Nightshade with Ctrl/Cmd + Shift + N.'
+    hint: 'Ctrl + Shift + N'
   },
   {
     id: 'history_scroll',
-    title: 'Unroll Browser History',
+    riteName: 'Unroll the Chronicle',
     actionName: 'Open History',
-    lore: 'Check your past meme history! Open the Great Chronicle of History!',
-    category: 'Favourites Archival',
-    difficulty: 'Knight',
-    realm: 'shadow_realm',
+    threatTitle: 'A Ghost in Yesterday',
+    threatLore: 'Someone walked these halls before. Open the chronicle and name them.',
+    category: 'Shadow',
     keys: {
       mac: { display: ['⌘', 'Y'], meta: true, ctrl: false, shift: false, alt: false, key: 'y' },
       windows: { display: ['Ctrl', 'H'], meta: false, ctrl: true, shift: false, alt: false, key: 'h' }
     },
-    simAction: 'open_history',
-    hint: 'Recall History with Ctrl + H (or Cmd + Y on Mac).'
+    hint: 'Ctrl + H (Mac: Cmd + Y)'
   },
   {
     id: 'open_downloads',
-    title: 'Access the Treasure Vault',
+    riteName: 'Open the Vault',
     actionName: 'Open Downloads',
-    lore: 'Access the treasure vault! Inspect your plundered loot from across the realms!',
-    category: 'Shadow Arts',
-    difficulty: 'Knight',
-    realm: 'shadow_realm',
+    threatTitle: 'Plunder Uncounted',
+    threatLore: 'The treasure vault is unguarded. Inspect the loot.',
+    category: 'Shadow',
     keys: {
       mac: { display: ['⌘', '⇧', 'J'], meta: true, ctrl: false, shift: true, alt: false, key: 'j' },
       windows: { display: ['Ctrl', 'J'], meta: false, ctrl: true, shift: false, alt: false, key: 'j' }
     },
-    simAction: 'open_downloads',
-    hint: 'Open Downloads with Ctrl+J (Fullscreen Mode helps — Chrome steals Ctrl+J otherwise). Mac: Cmd+Shift+J.'
+    hint: 'Ctrl + J (Mac: Cmd + Shift + J)',
+    reserved: true
   },
   {
     id: 'toggle_bookmarks_bar',
-    title: 'Toggle the Sacred Toolbar',
+    riteName: 'Raise the Favourites Wall',
     actionName: 'Toggle Bookmarks Bar',
-    lore: 'Show or hide the sacred toolbar of bookmarked realms!',
-    category: 'Shadow Arts',
-    difficulty: 'Lord',
-    realm: 'shadow_realm',
+    threatTitle: 'The Wall of Stars Is Down',
+    threatLore: 'Show or hide the sacred toolbar of bound realms.',
+    category: 'Shadow',
     keys: {
       mac: { display: ['⌘', '⇧', 'B'], meta: true, ctrl: false, shift: true, alt: false, key: 'b' },
       windows: { display: ['Ctrl', 'Shift', 'B'], meta: false, ctrl: true, shift: true, alt: false, key: 'b' }
     },
-    simAction: 'toggle_bookmarks_bar',
-    hint: 'Toggle the bookmarks bar with Ctrl/Cmd + Shift + B.'
+    hint: 'Ctrl + Shift + B'
   },
   {
     id: 'clear_browsing_data',
-    title: 'Purge All Evidence',
+    riteName: 'Salt the Chronicle',
     actionName: 'Clear Browsing Data',
-    lore: 'Purge all evidence! The FBI agent watching your history must find nothing!',
-    category: 'Shadow Arts',
-    difficulty: 'Archmage',
-    realm: 'shadow_realm',
+    threatTitle: 'Evidence Must Burn',
+    threatLore: 'Purge the trail. Let the Pale Host find only snow.',
+    category: 'Shadow',
     keys: {
       mac: { display: ['⌘', '⇧', 'Delete'], meta: true, ctrl: false, shift: true, alt: false, key: 'delete' },
       windows: { display: ['Ctrl', 'Shift', 'Delete'], meta: false, ctrl: true, shift: true, alt: false, key: 'delete' }
     },
-    simAction: 'clear_data',
-    hint: 'Clear browsing data using Ctrl/Cmd + Shift + Delete.'
+    hint: 'Ctrl + Shift + Delete'
   },
-
-  // Realm V: sorcerers_lens
   {
     id: 'zoom_in',
-    title: 'Magnify the Meme Viewport',
+    riteName: 'Draw the Far Sight In',
     actionName: 'Zoom In',
-    lore: 'Enhance! Magnify the meme viewport to inspect micro-pixels!',
-    category: 'Viewport Spells',
-    difficulty: 'Squire',
-    realm: 'sorcerers_lens',
+    threatTitle: 'A Signal on the Ridge',
+    threatLore: 'Magnify. There is a banner too far for naked eyes.',
+    category: 'Sight',
     keys: {
       mac: { display: ['⌘', '+'], meta: true, ctrl: false, shift: false, alt: false, key: ['+', '='] },
       windows: { display: ['Ctrl', '+'], meta: false, ctrl: true, shift: false, alt: false, key: ['+', '='] }
     },
-    simAction: 'zoom_in',
-    hint: 'Command magnification with Ctrl/Cmd and Plus/Equal sign.'
+    hint: 'Ctrl + Plus'
   },
   {
     id: 'zoom_out',
-    title: 'Shrink the Viewport',
+    riteName: 'Widen the Sight',
     actionName: 'Zoom Out',
-    lore: 'Shrink the viewport! See the bigger picture of the realm!',
-    category: 'Viewport Spells',
-    difficulty: 'Squire',
-    realm: 'sorcerers_lens',
+    threatTitle: 'Tunnel Vision',
+    threatLore: 'You are staring at a pebble. Pull back and see the host.',
+    category: 'Sight',
     keys: {
       mac: { display: ['⌘', '−'], meta: true, ctrl: false, shift: false, alt: false, key: ['-', '_'] },
       windows: { display: ['Ctrl', '−'], meta: false, ctrl: true, shift: false, alt: false, key: ['-', '_'] }
     },
-    simAction: 'zoom_out',
-    hint: 'Command minification with Ctrl/Cmd and Minus sign.'
+    hint: 'Ctrl + Minus'
   },
   {
     id: 'reset_zoom',
-    title: 'Restore Equilibrium',
+    riteName: 'Restore Measure',
     actionName: 'Reset Zoom',
-    lore: 'Return the viewport to its natural scale! Equilibrium restored!',
-    category: 'Viewport Spells',
-    difficulty: 'Knight',
-    realm: 'sorcerers_lens',
+    threatTitle: 'The World Is Warped',
+    threatLore: 'Return the Keep to true scale.',
+    category: 'Sight',
     keys: {
       mac: { display: ['⌘', '0'], meta: true, ctrl: false, shift: false, alt: false, key: '0' },
       windows: { display: ['Ctrl', '0'], meta: false, ctrl: true, shift: false, alt: false, key: '0' }
     },
-    simAction: 'reset_zoom',
-    hint: 'Reset zoom using Ctrl/Cmd + 0.'
+    hint: 'Ctrl + 0'
   },
   {
     id: 'fullscreen_toggle',
-    title: 'Maximum Immersion',
+    riteName: 'Fill the Sky',
     actionName: 'Toggle Fullscreen',
-    lore: 'Expand your realm to fill the entire screen! Maximum immersion!',
-    category: 'Viewport Spells',
-    difficulty: 'Lord',
-    realm: 'sorcerers_lens',
+    threatTitle: 'The Hall Is Too Small',
+    threatLore: 'Expand the realm until the walls forget they exist.',
+    category: 'Sight',
     keys: {
       mac: { display: ['F11'], meta: false, ctrl: false, shift: false, alt: false, key: 'f11' },
       windows: { display: ['F11'], meta: false, ctrl: false, shift: false, alt: false, key: 'f11' }
     },
-    simAction: 'toggle_fullscreen',
-    hint: 'Press F11 after entering Fullscreen Mode (Chrome steals F11 otherwise).'
+    hint: 'F11 (needs Fullscreen Armor)',
+    reserved: true
   },
   {
     id: 'jump_to_tab',
-    title: 'Teleport to the First Citadel',
+    riteName: 'Teleport to First Citadel',
     actionName: 'Jump to Tab 1',
-    lore: 'Teleport directly to the first tab! Instant spatial relocation!',
-    category: 'Viewport Spells',
-    difficulty: 'Knight',
-    realm: 'sorcerers_lens',
+    threatTitle: 'The First Tower Calls',
+    threatLore: 'Skip the long walk. Appear on the first battlement.',
+    category: 'Sight',
     keys: {
       mac: { display: ['⌘', '1'], meta: true, ctrl: false, shift: false, alt: false, key: '1' },
       windows: { display: ['Ctrl', '1'], meta: false, ctrl: true, shift: false, alt: false, key: '1' }
     },
-    simAction: 'jump_to_tab_1',
-    hint: 'Jump to the first tab using Ctrl/Cmd + 1.'
+    hint: 'Ctrl + 1'
   },
-
-  // Realm VI: devtools_forge
   {
     id: 'open_devtools',
-    title: 'Summon the Developer Tools Forge',
+    riteName: 'Open the Hidden Forge',
     actionName: 'Open DevTools',
-    lore: 'Summon the Developer Tools forge! Inspect the very fabric of the web!',
-    category: 'DevTools Spells',
-    difficulty: 'Archmage',
-    realm: 'devtools_forge',
+    threatTitle: 'The Engine Is Silent',
+    threatLore: 'Summon the forge. Inspect the fabric of the web.',
+    category: 'Forge',
     keys: {
       mac: { display: ['F12'], meta: false, ctrl: false, shift: false, alt: false, key: 'f12' },
       windows: { display: ['F12'], meta: false, ctrl: false, shift: false, alt: false, key: 'f12' }
     },
-    simAction: 'open_devtools',
-    hint: 'Press F12 in Fullscreen Mode (Chrome steals F12 otherwise). Alt: Ctrl+Shift+I anytime.'
+    hint: 'F12 or Ctrl + Shift + I (needs Armor for F12)',
+    reserved: true
   },
   {
     id: 'open_console',
-    title: 'Speak to the Browser Engine',
+    riteName: 'Speak to the Engine',
     actionName: 'Open Console',
-    lore: 'Open the JavaScript console! Speak directly to the browser engine!',
-    category: 'DevTools Spells',
-    difficulty: 'Archmage',
-    realm: 'devtools_forge',
+    threatTitle: 'The Keep Will Not Answer',
+    threatLore: 'Open the console and address the engine by name.',
+    category: 'Forge',
     keys: {
       mac: { display: ['⌘', '⌥', 'J'], meta: true, ctrl: false, shift: false, alt: true, key: 'j' },
       windows: { display: ['Ctrl', 'Shift', 'J'], meta: false, ctrl: true, shift: true, alt: false, key: 'j' }
     },
-    simAction: 'open_console',
-    hint: 'Press Ctrl+Shift+J in Fullscreen Mode (Chrome steals it otherwise). Mac: Cmd+Option+J.'
+    hint: 'Ctrl + Shift + J (Mac: Cmd + Option + J)',
+    reserved: true
   },
   {
     id: 'inspect_element',
-    title: 'Reveal the Hidden Structure',
+    riteName: 'Point the Inspecting Finger',
     actionName: 'Inspect Element',
-    lore: 'Point and reveal! Inspect any element on the page like a true web sorcerer!',
-    category: 'DevTools Spells',
-    difficulty: 'Archmage',
-    realm: 'devtools_forge',
+    threatTitle: 'A Stone Is False',
+    threatLore: 'Reveal the hidden structure. One brick is a lie.',
+    category: 'Forge',
     keys: {
       mac: { display: ['⌘', '⌥', 'C'], meta: true, ctrl: false, shift: false, alt: true, key: 'c' },
       windows: { display: ['Ctrl', 'Shift', 'C'], meta: false, ctrl: true, shift: true, alt: false, key: 'c' }
     },
-    simAction: 'inspect_element',
-    hint: 'Press Ctrl+Shift+C in Fullscreen Mode (Chrome steals Inspect otherwise). Mac: Cmd+Option+C.'
+    hint: 'Ctrl + Shift + C (Mac: Cmd + Option + C)',
+    reserved: true
   },
   {
     id: 'toggle_device_toolbar',
-    title: 'Shape-shift Your Viewport',
+    riteName: 'Shape-Shift the Viewport',
     actionName: 'Toggle Device Toolbar',
-    lore: 'Switch between desktop and mobile views! Shape-shift your viewport!',
-    category: 'DevTools Spells',
-    difficulty: 'Grand Master',
-    realm: 'devtools_forge',
+    threatTitle: 'The Host Marches on Phones',
+    threatLore: 'War is not only fought on wide screens. Change the shape of sight.',
+    category: 'Forge',
     keys: {
       mac: { display: ['⌘', '⇧', 'M'], meta: true, ctrl: false, shift: true, alt: false, key: 'm' },
       windows: { display: ['Ctrl', 'Shift', 'M'], meta: false, ctrl: true, shift: true, alt: false, key: 'm' }
     },
-    simAction: 'toggle_device_mode',
-    hint: 'Toggle device toolbar using Ctrl/Cmd + Shift + M.'
+    hint: 'Ctrl + Shift + M'
   },
   {
     id: 'performance_panel',
-    title: 'Hunt the Memory Leaks',
+    riteName: 'Hunt the Leak',
     actionName: 'Open Performance Panel',
-    lore: 'Analyze page performance! Find the memory leaks before they consume all your RAM!',
-    category: 'DevTools Spells',
-    difficulty: 'Grand Master',
-    realm: 'devtools_forge',
+    threatTitle: 'The Keep Bleeds RAM',
+    threatLore: 'Find the leak before winter eats the last of your memory.',
+    category: 'Forge',
     keys: {
       mac: { display: ['⌘', '⇧', 'E'], meta: true, ctrl: false, shift: true, alt: false, key: 'e' },
       windows: { display: ['Ctrl', 'Shift', 'E'], meta: false, ctrl: true, shift: true, alt: false, key: 'e' }
     },
-    simAction: 'open_performance',
-    hint: 'Open the performance panel using Ctrl/Cmd + Shift + E.'
+    hint: 'Ctrl + Shift + E'
   }
 ];
 
-function getShortcutsForRealm(realmId) {
-  return SHORTCUTS.filter(s => s.realm === realmId);
+const ACTS = [
+  {
+    id: 'tabs',
+    number: 1,
+    title: 'The War of Tabs',
+    place: 'The Iron Keep — Battlements',
+    kicker: 'Act I',
+    letter:
+      'Claimant. The Keep has five towers and too many banners. House Vex is nesting spy-tabs in the merlons. The Rites of Tabs are the oldest commands the Chromed Throne still obeys. Strike them before the wall is theirs.',
+    riteIds: ['close_tab', 'new_tab', 'reopen_closed_tab', 'next_tab', 'prev_tab'],
+    waves: [
+      { count: 1, showKeys: true, seconds: 14 },
+      { count: 1, showKeys: true, seconds: 11 },
+      { count: 2, showKeys: true, seconds: 12 }
+    ]
+  },
+  {
+    id: 'road',
+    number: 2,
+    title: 'The Raven Road',
+    place: 'The High Gate',
+    kicker: 'Act II',
+    letter:
+      'Ravens will not land on a dark gate. The road to the Throne is a chain of pages — some rotten, some ambushed. Light the omnibox. Know when to fall back, and when to charge.',
+    riteIds: ['focus_address_bar', 'go_back', 'go_forward', 'reload_page', 'hard_reload'],
+    waves: [
+      { count: 1, showKeys: true, seconds: 12 },
+      { count: 2, showKeys: true, seconds: 11 },
+      { count: 2, showKeys: false, seconds: 10 }
+    ]
+  },
+  {
+    id: 'tower',
+    number: 3,
+    title: 'The Maester\'s Tower',
+    place: 'The Archive',
+    kicker: 'Act III',
+    letter:
+      'The maesters write in margins. Find the cipher, star the sanctuary, press the record to parchment. House Hollow is rewriting the source while you sleep.',
+    riteIds: ['find_on_page', 'bookmark_page', 'print_page', 'save_page', 'view_source'],
+    waves: [
+      { count: 1, showKeys: true, seconds: 11 },
+      { count: 2, showKeys: false, seconds: 10 },
+      { count: 2, showKeys: false, seconds: 9 }
+    ]
+  },
+  {
+    id: 'shadow',
+    number: 4,
+    title: 'The Night Cloak',
+    place: 'The Undercroft',
+    kicker: 'Act IV',
+    letter:
+      'The Pale Host reads chronicles. Don the night cloak. Open the vault. Salt the trail when you must. What is unseen cannot be levied against you.',
+    riteIds: ['incognito_realm', 'history_scroll', 'open_downloads', 'toggle_bookmarks_bar', 'clear_browsing_data'],
+    waves: [
+      { count: 2, showKeys: true, seconds: 11 },
+      { count: 2, showKeys: false, seconds: 10 },
+      { count: 3, showKeys: false, seconds: 11 }
+    ]
+  },
+  {
+    id: 'sight',
+    number: 5,
+    title: 'The Far Sight',
+    place: 'The Crow\'s Nest',
+    kicker: 'Act V',
+    letter:
+      'Winter is a trick of distance. Magnify the ridge. Widen the host. Fill the sky. The first tower still belongs to whoever can reach it first.',
+    riteIds: ['zoom_in', 'zoom_out', 'reset_zoom', 'fullscreen_toggle', 'jump_to_tab'],
+    waves: [
+      { count: 2, showKeys: false, seconds: 10 },
+      { count: 2, showKeys: false, seconds: 9 },
+      { count: 3, showKeys: false, seconds: 10 }
+    ]
+  },
+  {
+    id: 'forge',
+    number: 6,
+    title: 'The Hidden Forge',
+    place: 'Beneath the Throne',
+    kicker: 'Act VI',
+    letter:
+      'Every Keep has a forge the smallfolk never see. Open it. Speak to the engine. Point at the false stone. Hunt the leak. Without the forge, the Throne is only furniture.',
+    riteIds: ['open_devtools', 'open_console', 'inspect_element', 'toggle_device_toolbar', 'performance_panel'],
+    waves: [
+      { count: 2, showKeys: true, seconds: 12 },
+      { count: 2, showKeys: false, seconds: 10 },
+      { count: 3, showKeys: false, seconds: 11 }
+    ]
+  },
+  {
+    id: 'throne',
+    number: 7,
+    title: 'The Chromed Throne',
+    place: 'The Great Hall',
+    kicker: 'Final Act',
+    letter:
+      'The snows have reached the inner yard. Every rite you have learned will be asked of you at once. Sit the Chromed Throne — or let winter keep it.',
+    riteIds: null,
+    waves: [
+      { count: 2, showKeys: false, seconds: 9 },
+      { count: 3, showKeys: false, seconds: 10 },
+      { count: 3, showKeys: false, seconds: 8 },
+      { count: 3, showKeys: false, seconds: 7 }
+    ]
+  }
+];
+
+function getRite(id) {
+  return RITES.find((r) => r.id === id) || null;
+}
+
+function getHouse(id) {
+  return HOUSES.find((h) => h.id === id) || HOUSES[0];
+}
+
+function ritesForAct(act) {
+  if (!act) return RITES.slice();
+  if (!act.riteIds) return RITES.slice();
+  return act.riteIds.map(getRite).filter(Boolean);
 }
 
 /**
- * Checks if a keyboard event matches the target quest for the selected OS.
+ * Checks if a keyboard event matches the target rite for the selected OS.
  */
 function matchesShortcut(event, quest, currentOS) {
+  if (!quest || !event) return false;
   const req = quest.keys[currentOS] || quest.keys.windows;
   const isMac = currentOS === 'mac';
 
@@ -536,21 +610,16 @@ function matchesShortcut(event, quest, currentOS) {
 
   const checkKey = (keys) => {
     const targetKeys = Array.isArray(keys) ? keys : [keys];
-    return targetKeys.some(k => {
-      const target = k.toLowerCase();
-      // Match key value OR code value (F12 → key "F12", code "F12"; letters → code "KeyW")
+    return targetKeys.some((k) => {
+      const target = String(k).toLowerCase();
       if (target === pressedKey || target === pressedCode || `key${target}` === pressedCode) return true;
-      // Digit keys report code "Digit0" etc.
       if (`digit${target}` === pressedCode) return true;
-      // Clear Browsing Data: Mac "Delete" key often emits Backspace
       if (target === 'delete' && (pressedKey === 'backspace' || pressedCode === 'backspace' || pressedCode === 'delete')) {
         return true;
       }
-      // Arrow keys: accept both key name and code
       if (target.startsWith('arrow') && (pressedKey === target || pressedCode === target)) {
         return true;
       }
-      // Function keys: F5/F11/F12 (Keyboard Lock may deliver code-only / Unidentified key)
       if (/^f\d{1,2}$/.test(target) && (pressedKey === target || pressedCode === target)) {
         return true;
       }
@@ -558,58 +627,46 @@ function matchesShortcut(event, quest, currentOS) {
     });
   };
 
-  // Cross-compatibility tolerance (Ctrl on Mac or Meta on Windows both count as primary modifier)
   const primaryModPressed = event.ctrlKey || event.metaKey;
   const shiftPressed = event.shiftKey;
   const altPressed = event.altKey;
   const isBareFunctionKey = (code) =>
     (pressedKey === code || pressedCode === code) && !primaryModPressed && !altPressed;
 
-  // Next/Prev tab special overrides
   if (quest.id === 'next_tab' && (pressedKey === 'tab' || pressedCode === 'tab') && primaryModPressed && !shiftPressed && !altPressed) return true;
   if (quest.id === 'prev_tab' && (pressedKey === 'tab' || pressedCode === 'tab') && primaryModPressed && shiftPressed && !altPressed) return true;
 
-  // Alternatives / reserved function keys (match before modifier matrix)
   if (quest.id === 'reload_page' && isBareFunctionKey('f5') && !shiftPressed) return true;
   if (quest.id === 'fullscreen_toggle' && isBareFunctionKey('f11')) return true;
-  // F12 opens DevTools — accept even if Shift is down (some OEM keyboards), reject Ctrl/Meta/Alt
   if (quest.id === 'open_devtools' && (pressedKey === 'f12' || pressedCode === 'f12') && !primaryModPressed && !altPressed) return true;
   if (quest.id === 'open_devtools' && checkKey('i') && primaryModPressed && shiftPressed && !altPressed) return true;
-  // Mac DevTools: Cmd + Option + I
   if (isMac && quest.id === 'open_devtools' && checkKey('i') && primaryModPressed && altPressed && !shiftPressed) return true;
-  // Mac History also accepts Cmd + H in Chrome (in addition to Cmd + Y)
   if (isMac && quest.id === 'history_scroll' && checkKey('h') && primaryModPressed && !shiftPressed && !altPressed) return true;
-  // Downloads: Ctrl+J (Win/Linux) or Cmd+Shift+J (Mac) — explicit so it cannot confuse with Console
   if (quest.id === 'open_downloads') {
     if (checkKey('j') && primaryModPressed && !altPressed) {
       if (isMac) {
-        if (shiftPressed) return true; // Cmd+Shift+J
+        if (shiftPressed) return true;
       } else if (!shiftPressed) {
-        return true; // Ctrl+J (not Ctrl+Shift+J — that's Console)
+        return true;
       }
     }
   }
-  // Console: Ctrl+Shift+J (Win) / Cmd+Option+J (Mac) — must not match Downloads
   if (quest.id === 'open_console') {
     if (checkKey('j') && primaryModPressed && !altPressed && shiftPressed && !isMac) return true;
     if (isMac && checkKey('j') && primaryModPressed && altPressed && !shiftPressed) return true;
   }
-  // Inspect Element: Ctrl+Shift+C (Win) / Cmd+Option+C (Mac)
   if (quest.id === 'inspect_element') {
     if (checkKey('c') && primaryModPressed && !altPressed && shiftPressed && !isMac) return true;
     if (isMac && checkKey('c') && primaryModPressed && altPressed && !shiftPressed) return true;
   }
 
-  // Determine required modifiers
   const reqPrimary = isMac ? !!req.meta : !!req.ctrl;
   const reqShift = !!req.shift;
   const reqAlt = !!req.alt;
 
-  // Check modifiers
   if (reqPrimary !== primaryModPressed) return false;
   if (reqAlt !== altPressed) return false;
 
-  // Shift matching, with exception for +/- (Shift may be held to type '+' or '_')
   if (reqShift !== shiftPressed) {
     const reqKeys = Array.isArray(req.key) ? req.key : [req.key];
     const isPlusReq = reqKeys.includes('+');
@@ -621,18 +678,27 @@ function matchesShortcut(event, quest, currentOS) {
     }
   }
 
-  // Finally check if the key matches
   return checkKey(req.key);
 }
 
+function findMatchingRite(event, currentOS, pool) {
+  const list = pool || RITES;
+  for (let i = 0; i < list.length; i++) {
+    if (matchesShortcut(event, list[i], currentOS)) return list[i];
+  }
+  return null;
+}
 
-// Classic-script globals (file:// cannot load ES modules)
 window.GoCShortcuts = {
   detectOS,
-  REALMS,
-  RANKS,
-  getRankForXP,
-  SHORTCUTS,
-  getShortcutsForRealm,
-  matchesShortcut
+  HOUSES,
+  ENEMY_HOUSES,
+  RITES,
+  ACTS,
+  getRite,
+  getHouse,
+  ritesForAct,
+  matchesShortcut,
+  findMatchingRite,
+  SHORTCUTS: RITES
 };

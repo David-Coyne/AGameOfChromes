@@ -5,30 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
-  <title>A Game of Chromes - The Iron Shortcut Trainer</title>
-  <link rel="stylesheet" href="styles.css?v=audit-fixes-1">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
+  <title>A Game of Chromes — The Chromed Throne</title>
+  <link rel="stylesheet" href="styles.css?v=throne-2">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👑</text></svg>">
   <script>
-    // Build stamp — DevTools console must show this after hard refresh.
     window.__GOC_IS_FILE__ = (location.protocol === 'file:');
-    window.__GOC_BUILD__ = 'master-audit-fixes-1';
+    window.__GOC_BUILD__ = 'throne-rewrite-2';
     try { console.info('[A Game of Chromes]', window.__GOC_BUILD__, location.href); } catch (e) {}
 
-    /**
-     * Single confirm path for welcome modal — called by Enter (capture) and button onclick.
-     * Must never silently no-op when the welcome modal is visible on http://.
-     */
     window.gocConfirmWelcome = function (fullscreen) {
       try {
         if (window.__GOC_IS_FILE__ && document.documentElement.classList.contains('goc-file-protocol')) {
           return false;
         }
-        var modal = document.getElementById('welcomeModal');
+        var modal = document.getElementById('titleScene');
         if (!modal || !modal.classList.contains('show')) return false;
 
-        if (window.app && typeof window.app.confirmStartModal === 'function') {
-          window.app.confirmStartModal({ fullscreen: !!fullscreen });
-          // If app path no-op'd, fall through to raw dismiss
+        if (window.app && typeof window.app.confirmStart === 'function') {
+          window.app.confirmStart({ fullscreen: !!fullscreen });
           if (!modal.classList.contains('show')) return true;
           if (window.app._welcomeConfirmed) return true;
         }
@@ -49,15 +43,14 @@
         return true;
       } catch (err) {
         try { console.error('[A Game of Chromes] gocConfirmWelcome failed', err); } catch (e) {}
-        var m = document.getElementById('welcomeModal');
+        var m = document.getElementById('titleScene');
         if (m) m.classList.remove('show');
         return false;
       }
     };
 
-    // Highest-priority capture listener — registered before body/scripts exist for later events
     window.addEventListener('keydown', function (e) {
-      var modal = document.getElementById('welcomeModal');
+      var modal = document.getElementById('titleScene');
       if (!modal || !modal.classList.contains('show')) return;
       var key = e.key || '';
       var code = e.code || '';
@@ -71,307 +64,177 @@
     }, true);
   </script>
 </head>
-<body>
-  <!-- Shown when opened via file:// (double-click index.html) -->
+<body data-scene="title">
   <div id="fileProtocolBanner" class="file-protocol-banner" hidden>
     <div class="file-protocol-card">
-      <div class="file-protocol-crest">⚠️</div>
+      <div class="file-protocol-crest">⚠</div>
       <h1>Don&rsquo;t open index.html directly</h1>
       <p>
-        Chrome blocks the game scripts on <code>file://</code> (CORS).
-        Enter / Fullscreen / Keyboard Lock will not work reliably from a double-clicked HTML file.
+        Chrome blocks the game on <code>file://</code>. Keyboard Lock and the Rites of Rule will not hold.
       </p>
-      <p class="file-protocol-steps"><strong>Do this instead:</strong></p>
       <ol>
-        <li>Double-click <code>run.bat</code> in this folder (starts a local server)</li>
-        <li>Or open <code>http://localhost:8080/</code> after the server is running</li>
+        <li>Double-click <code>run.bat</code> in this folder</li>
+        <li>Or open <code>http://localhost:8080/</code> after a local server is running</li>
       </ol>
-      <p class="file-protocol-why">Why: browsers treat local files as an opaque origin, so module/script loading and Keyboard Lock fail.</p>
       <div class="file-protocol-actions">
-        <button type="button" class="btn-primary" id="fileProtocolDismissBtn">Try anyway (limited / may still break)</button>
+        <button type="button" class="btn-ghost" id="fileProtocolDismissBtn">Try anyway (the Keep may not answer)</button>
       </div>
     </div>
   </div>
 
-  <!-- Ambient Ember Particle Canvas -->
-  <canvas id="emberCanvas"></canvas>
+  <canvas id="skyCanvas" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
 
-  <div class="app-container">
-    <!-- Top Realm Navigation & Stats Bar -->
-    <header class="realm-header">
-      <div class="brand-section">
-        <span class="brand-crest">🐉</span>
-        <div class="brand-title-group">
-          <h1>A GAME OF CHROMES</h1>
-          <p class="brand-subtitle">House of the Shortcut • Defenders of the Iron Browser</p>
+  <div id="titleScene" class="scene show" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+    <div class="title-sky-line"></div>
+    <div class="title-crest" aria-hidden="true">
+      <svg viewBox="0 0 120 140" class="title-throne-svg">
+        <path d="M14 108 L10 52 L32 74 L60 24 L88 74 L110 52 L106 108 Z" fill="#16120c" stroke="#c9a227" stroke-width="2.4"/>
+        <path d="M22 108 h76 v8 H22z" fill="#c9a227"/>
+        <path d="M36 108 V86 h48 v22" fill="none" stroke="#c9a227" stroke-width="2"/>
+      </svg>
+    </div>
+    <p class="title-kicker">A war for the last empty seat</p>
+    <h1 id="gameTitle">A Game of Chromes</h1>
+    <p class="title-sub">The Chromed Throne</p>
+    <p class="title-quote">When you play the Game of Chromes, you win or you browse with the mouse.</p>
+    <p class="title-body">
+      Seven houses war for a living crown forged from the first browser.
+      Chrome keyboard shortcuts are the <em>Rites of Rule</em> — the only language the Iron Keep still obeys.
+      Don the Crown (Fullscreen Armor) so reserved keys — Ctrl+W, F11, F12 — answer you, not Chrome.
+    </p>
+    <p id="welcomeFocusHint" class="welcome-focus-hint" hidden>
+      Click once in this window — Chrome still holds the address bar, so Enter never reaches the Keep.
+    </p>
+    <div class="title-actions">
+      <button type="button" class="btn-gold" id="startFullscreenBtn" autofocus tabindex="0"
+        onclick="window.gocConfirmWelcome(true); return false;">
+        Don the Crown
+        <span class="key-hint">Enter</span>
+      </button>
+      <button type="button" class="btn-ghost" id="startWindowedBtn" tabindex="0"
+        onclick="window.gocConfirmWelcome(false); return false;">
+        Enter Windowed
+        <span class="key-hint">Esc</span>
+      </button>
+    </div>
+    <p class="title-foot" id="bestPrestigeLine">The Keep remembers nothing yet.</p>
+  </div>
+
+  <div id="houseScene" class="scene" hidden>
+    <header class="scene-head">
+      <p class="kicker">Choose your house</p>
+      <h2>Who sits the claim?</h2>
+      <p class="scene-lead">Four houses still have a living heir. Your words become the Keep&rsquo;s colors. Keys 1–4, or click a banner.</p>
+    </header>
+    <div class="house-grid" id="houseGrid"></div>
+  </div>
+
+  <div id="briefingScene" class="scene" hidden>
+    <article class="raven-letter" id="ravenLetter">
+      <div class="wax-seal" id="waxSeal"></div>
+      <p class="letter-kicker" id="letterKicker">Act I</p>
+      <h2 id="letterTitle">The War of Tabs</h2>
+      <p class="letter-place" id="letterPlace">The Iron Keep</p>
+      <p class="letter-body" id="letterBody"></p>
+      <button type="button" class="btn-gold" id="marchBtn">
+        March
+        <span class="key-hint">Enter</span>
+      </button>
+    </article>
+  </div>
+
+  <div id="battleScene" class="scene" hidden>
+    <header class="hud">
+      <div class="hud-house">
+        <span class="hud-sigil" id="hudSigil"></span>
+        <div>
+          <strong id="hudHouseName">House</strong>
+          <em id="hudHouseWords">Words</em>
         </div>
       </div>
-
-      <!-- Stats Bar (Rank, XP, Fire Streak) -->
-      <div class="header-stats">
-        <!-- Daily Streak Tracker -->
-        <div class="stat-box streak-active" id="streakBox" title="Daily Battle Streak">
-          <span class="stat-icon">🔥</span>
-          <div class="stat-content">
-            <span class="stat-label">Fire Streak</span>
-            <span class="stat-value" id="streakValue">1 Day</span>
-          </div>
+      <div class="hud-act">
+        <span id="hudActKicker">Act I</span>
+        <strong id="hudActTitle">The War of Tabs</strong>
+        <span id="hudWave">Wave 1</span>
+      </div>
+      <div class="hud-vitals">
+        <div class="crowns" id="hudCrowns" aria-label="Crowns remaining"></div>
+        <div class="prestige" title="Prestige">
+          <span>Prestige</span>
+          <strong id="hudPrestige">0</strong>
         </div>
-
-        <!-- Rank Display -->
-        <div class="stat-box" id="rankBox" title="Current Feudal Rank">
-          <span class="stat-icon">👑</span>
-          <div class="stat-content">
-            <span class="stat-label">Feudal Rank</span>
-            <span class="stat-value" id="currentRankName">Noob of the Cursor</span>
-          </div>
-        </div>
-
-        <!-- Combo Indicator -->
-        <div class="combo-indicator" id="comboIndicator" data-combo="0" title="Current Combo Streak">
-          ⚡ <span id="comboValue">0x</span>
-        </div>
-
-        <!-- System Controls -->
-        <div class="header-controls">
-          <button class="os-toggle-btn" id="statsBtn" title="Open Performance Stats & Achievements">
-            📊 Stats
-          </button>
-          <button class="os-toggle-btn armor-btn" id="armorToggleBtn" title="Enter Fullscreen Armor to capture F11, F12, Ctrl+W and other reserved Chrome keys via Keyboard Lock">
-            🛡️ Fullscreen Mode
-          </button>
-          <button class="os-toggle-btn" id="popupWindowBtn" title="Launch in dedicated App window">
-            🪟 App Window
-          </button>
-          <button class="os-toggle-btn" id="osToggleBtn" title="Switch Operating System Keymap">
-            🪟 Windows (Ctrl)
-          </button>
-          <button class="audio-toggle-btn" id="audioToggleBtn" title="Toggle Realm Audio Synthesizer">
-            🔊 Audio
-          </button>
+        <div class="combo" id="hudCombo" data-combo="0">
+          <span>Council</span>
+          <strong id="hudComboValue">0×</strong>
         </div>
       </div>
     </header>
 
-    <!-- XP Progression Track Banner -->
-    <section class="xp-banner" aria-label="XP Progression">
-      <div class="xp-banner-info">
-        <span>⚔️ <strong>FEUDAL XP PROGRESSION</strong></span>
-        <span class="xp-fraction" id="xpFraction">0 / 100 XP</span>
-      </div>
-      <div class="xp-bar-track">
-        <div class="xp-bar-fill" id="xpFill"></div>
-      </div>
-    </section>
+    <div class="winter-track" aria-label="Winter">
+      <span>The long night</span>
+      <div class="winter-bar"><i id="winterFill"></i></div>
+    </div>
 
-    <!-- Full-Width Main Battleground: Command Deck Above, Full-Size Browser Simulator Below -->
-    <main class="main-battleground">
-      
-      <!-- QUEST COMMAND DECK (Cleanly positioned above the simulator - completely unobstructed) -->
-      <section class="quest-command-deck" id="questCommandDeck" aria-label="Current Quest Console">
-        <!-- Left: Quest Details & Lore -->
-        <div class="deck-col-info">
-          <div class="quest-header-meta">
-            <span class="quest-badge" id="questBadge">Tab Mastery • Squire</span>
-            <span class="quest-counter" id="questCounter">Quest 1 of 30</span>
-          </div>
-          <h2 class="quest-title" id="questTitle">Slay the Rogue Doge Tab</h2>
-          <div class="quest-lore" id="questLore">
-            "Your RAM is burning at 99%! Close the active tab before Chrome ascends to the shadow realm!"
-          </div>
-          <!-- Combat HUD (Visible in Trial by Combat) -->
-          <div class="sim-hud-status" id="combatHud" style="display: none; background: rgba(163, 22, 33, 0.4); border-color: #e63946;">
-            <span>⏱️ Time Remaining: <strong id="combatTimerDisplay" style="color:#ff8a93">60s</strong></span>
-            <span>⚡ Strike as many shortcuts as thou can!</span>
-          </div>
-        </div>
+    <div id="keepStage" class="keep-host-wrap"></div>
 
-        <!-- Center: Dynamic Action Box & Keycaps -->
-        <div class="deck-col-action">
-          <div class="target-keys-area">
-            <div class="keys-area-header">
-              <span class="target-keys-label" id="targetKeysLabel">Action: Close Tab</span>
-            </div>
-            <div class="keycaps-display" id="keycapsDisplay">
-              <button class="keycap interactive-keycap">Ctrl</button>
-              <span class="key-plus">+</span>
-              <button class="keycap interactive-keycap">W</button>
-            </div>
-            <div class="quest-feedback" id="questFeedback">
-              Press Ctrl + W (or press W / Alt+W / click keycaps / use Fullscreen mode).
-            </div>
-          </div>
-        </div>
+    <p class="battle-toast" id="battleToast" hidden></p>
 
-        <!-- Right: Tactical Actions & Modes -->
-        <div class="deck-col-controls">
-          <button class="btn-primary strike-blade-btn" id="strikeBtn" title="Trigger the active shortcut immediately">
-            ⚔️ Strike Blade
-          </button>
-          <div class="deck-actions-grid">
-            <button class="btn-secondary" id="skipQuestBtn" title="Next Quest">
-              ⏭️ Skip
-            </button>
-            <button class="btn-secondary" id="openGrimoireBtn" title="Open Grand Grimoire shortcut library">
-              📖 Grimoire
-            </button>
-            <button class="btn-secondary" id="modeBtnCampaign" title="Story-driven progressive trials">
-              📜 Campaign
-            </button>
-            <button class="btn-secondary" id="modeBtnCombat" title="60-second high-speed trial">
-              ⚔️ 60s Combat
-            </button>
-          </div>
-        </div>
-      </section>
+    <section class="threat-dock" id="threatDock" aria-label="Active rites"></section>
 
-      <!-- FULL-WIDTH, FULL-SIZE: The Google Chrome Browser Simulator (100% Unobstructed) -->
-      <section class="simulation-column full-width-sim" aria-label="Google Chrome Browser Simulator">
-        <!-- Mock Browser Frame Container -->
-        <div id="browserSimContainer">
-          <!-- Populated by BrowserSimulator class -->
-        </div>
-      </section>
-
-    </main>
-
-    <!-- Footer Realm Advice -->
-    <footer class="realm-footer">
-      <div>🛡️ <em>"When you play the Game of Chromes, you win or you browse with the mouse."</em></div>
-      <div>⚡ Full-Width Chrome Simulator • Floating Quest HUD Active</div>
+    <footer class="battle-bar">
+      <button type="button" class="btn-armor" id="armorBtn" title="Fullscreen + Keyboard Lock">Don the Crown</button>
+      <button type="button" class="btn-ghost" id="codexBtn">Codex of Rites</button>
+      <button type="button" class="btn-ghost" id="sellswordBtn">Call Sellswords <span id="sellswordCount">1</span></button>
+      <button type="button" class="btn-ghost" id="audioBtn">Audio</button>
+      <button type="button" class="btn-ghost" id="osBtn" title="Keymap">Windows</button>
     </footer>
   </div>
 
-  <!-- The Grand Grimoire Modal (Shortcut Quick Library) -->
-  <div class="modal-backdrop" id="grimoireModal">
-    <div class="rank-up-card grimoire-modal-card">
-      <div class="grimoire-header">
-        <span class="grimoire-title">📖 The Grand Grimoire of Shortcuts</span>
-        <button class="drawer-close-btn" id="closeGrimoireBtn">✕</button>
-      </div>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:-0.5rem;">Click any shortcut below to practice it immediately:</p>
-      <div class="grimoire-list" id="grimoireList">
-        <!-- Populated via JavaScript -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Initial Fullscreen Entry Modal (Shown when user opens app) -->
-  <div class="modal-backdrop show" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-    <div class="rank-up-card welcome-card" tabindex="-1">
-      <div class="rank-crest-large">🐉</div>
-      <h2 class="rank-up-title" id="welcomeTitle">ENTER THE IRON ARENA</h2>
-      <p class="rank-up-desc">
-        Chrome steals <strong>Ctrl+W</strong>, <strong>F11</strong>, and <strong>F12</strong> in windowed mode.
-        Prefer <strong>Fullscreen Armor</strong> so Quest 1 (Close Tab) trains the simulated tab — not this real one.
-        Click below (or click once in this window, then press <strong>Enter</strong>) to start.
-      </p>
-      <p id="welcomeFocusHint" class="welcome-focus-hint" hidden>
-        Click anywhere in this window first — Chrome still has the address bar focused, so Enter never reaches the game.
-      </p>
-      <div class="modal-actions-row">
-        <button type="button" class="btn-primary modal-action-btn" id="welcomeFullscreenBtn" autofocus tabindex="0"
-          onclick="window.gocConfirmWelcome(true); return false;">
-          🛡️ Enter Fullscreen Mode <span class="enter-key-badge">↵ Enter</span>
-        </button>
-        <button type="button" class="btn-secondary modal-action-btn" id="welcomeWindowedBtn" tabindex="0"
-          onclick="window.gocConfirmWelcome(false); return false;">
-          🗡️ Continue Windowed <span class="enter-key-badge">Esc</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Feudal Rank & Prize Promotion Modal -->
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="rank-up-card">
-      <div class="rank-crest-large" id="modalCrest">👑</div>
-      <h2 class="rank-up-title" id="modalTitle">PROMOTED: Lord of the Lattice!</h2>
-      <p class="rank-up-desc" id="modalDesc">
-        By Royal Decree, your mastery of Chrome shortcuts has ascended to a new height!
-      </p>
-      <button class="btn-primary modal-action-btn" id="modalCloseBtn" style="min-width: 240px;">
-        Claim Honor <span class="enter-key-badge">↵ Enter</span>
+  <div id="endScene" class="scene" hidden>
+    <div class="end-card" id="endCard">
+      <p class="kicker" id="endKicker">The Keep falls</p>
+      <h2 id="endTitle">Your house is extinguished</h2>
+      <p class="end-body" id="endBody"></p>
+      <p class="end-score">Prestige <strong id="endPrestige">0</strong></p>
+      <button type="button" class="btn-gold" id="playAgainBtn">
+        Rise again
+        <span class="key-hint">Enter</span>
       </button>
     </div>
   </div>
 
-  <!-- Achievement Toast Notification Container -->
-  <div class="achievement-toast-container" id="achievementToastContainer"></div>
-
-  <!-- Stats & Achievements Dashboard Modal -->
-  <div class="modal-backdrop" id="statsModal">
-    <div class="rank-up-card stats-modal-card">
-      <div class="grimoire-header" style="border-bottom: 1px solid rgba(212, 175, 55, 0.3); padding-bottom: 0.5rem;">
-        <span class="grimoire-title">📊 War Room — Stats & Achievements</span>
-        <button class="drawer-close-btn" id="closeStatsBtn">✕</button>
-      </div>
-
-      <!-- Performance Metrics Grid -->
-      <div class="stats-grid" id="statsGrid">
-        <div class="stats-metric">
-          <span class="stats-metric-value" id="statTotalXP">0</span>
-          <span class="stats-metric-label">Total XP</span>
-        </div>
-        <div class="stats-metric">
-          <span class="stats-metric-value" id="statAccuracy">0%</span>
-          <span class="stats-metric-label">Accuracy</span>
-        </div>
-        <div class="stats-metric">
-          <span class="stats-metric-value" id="statAvgReaction">—</span>
-          <span class="stats-metric-label">Avg Reaction</span>
-        </div>
-        <div class="stats-metric">
-          <span class="stats-metric-value" id="statBestStreak">0</span>
-          <span class="stats-metric-label">Best Streak</span>
-        </div>
-        <div class="stats-metric">
-          <span class="stats-metric-value" id="statMastered">0</span>
-          <span class="stats-metric-label">Mastered</span>
-        </div>
-        <div class="stats-metric">
-          <span class="stats-metric-value" id="statCombatBest">0</span>
-          <span class="stats-metric-label">Combat Best</span>
-        </div>
-      </div>
-
-      <!-- Realm Progress -->
-      <div class="realm-progress-section">
-        <h3>⚔️ Realm Mastery Progress</h3>
-        <div class="realm-progress-list" id="realmProgressList">
-          <!-- Populated by JavaScript -->
-        </div>
-      </div>
-
-      <!-- Achievement Trophies -->
-      <div class="trophy-section">
-        <h3>🏆 Achievement Trophies</h3>
-        <div class="trophy-grid" id="trophyGrid">
-          <!-- Populated by JavaScript -->
-        </div>
-      </div>
-
-      <!-- Combat High Scores -->
-      <div class="highscores-section">
-        <h3>⚔️ Combat Trial High Scores</h3>
-        <div class="highscores-list" id="highscoresList">
-          <div class="highscore-item" style="color: #64748b; justify-content: center;">No scores yet — enter Trial by Combat!</div>
-        </div>
-      </div>
-
-      <button class="btn-primary modal-action-btn" id="closeStatsBtn2" style="min-width: 200px; margin-top: 0.5rem;">
-        Return to Battle <span class="enter-key-badge">Esc</span>
-      </button>
+  <div class="modal-backdrop" id="codexModal" hidden>
+    <div class="codex-card">
+      <header>
+        <h2>Codex of Rites</h2>
+        <button type="button" class="icon-close" id="closeCodexBtn" aria-label="Close">×</button>
+      </header>
+      <p class="codex-note">Timers sleep while the maesters read. Windows Chrome rites unless you switch the keymap.</p>
+      <div class="codex-list" id="codexList"></div>
     </div>
   </div>
 
-  <!-- Scripts: classic order so file:// AND http:// both boot -->
-  <script src="shortcuts.js?v=audit-fixes-1"></script>
-  <script src="browser-sim.js?v=audit-fixes-1"></script>
-  <script src="audio.js?v=audit-fixes-1"></script>
+  <div class="modal-backdrop" id="tutorialModal" hidden>
+    <div class="codex-card tutorial-card">
+      <h2>How a claimant fights</h2>
+      <ol class="tutorial-list">
+        <li>Rival houses hang <strong>threats</strong> on the Keep — raven-scrolls at the foot of the wall.</li>
+        <li>Each threat is a <strong>Rite of Rule</strong>: a real Chrome shortcut. Cast it before the timer dies.</li>
+        <li>Several threats can live at once. Strike the matching keys for <em>any</em> of them.</li>
+        <li>A wrong rite, or a timer that runs out, costs a <strong>crown</strong>. Three gone, and winter keeps the Throne.</li>
+        <li>Later acts hide the keys. Remember, or open the Codex (timers pause).</li>
+        <li><strong>Don the Crown</strong> (Fullscreen Armor) or Chrome will steal Ctrl+W, F11, and F12.</li>
+      </ol>
+      <button type="button" class="btn-gold" id="tutorialOkBtn">I understand <span class="key-hint">Enter</span></button>
+    </div>
+  </div>
+
+  <script src="shortcuts.js?v=throne-2"></script>
+  <script src="keep.js?v=throne-2"></script>
+  <script src="audio.js?v=throne-2"></script>
   <script>
     (function () {
-      // file:// gate — full-screen instructions; classic scripts still load underneath
       if (window.__GOC_IS_FILE__) {
         var banner = document.getElementById('fileProtocolBanner');
         if (banner) {
@@ -395,19 +258,16 @@
         armFocus: function () {
           if (this.confirmed) return;
           if (window.__GOC_IS_FILE__ && document.documentElement.classList.contains('goc-file-protocol')) return;
-          var modal = document.getElementById('welcomeModal');
+          var modal = document.getElementById('titleScene');
           if (!modal || !modal.classList.contains('show')) return;
-          var btn = document.getElementById('welcomeFullscreenBtn');
+          var btn = document.getElementById('startFullscreenBtn');
           if (!btn) return;
           try { window.focus(); } catch (e) {}
           try { btn.focus({ preventScroll: true }); } catch (e) {
             try { btn.focus(); } catch (e2) {}
           }
           var hint = document.getElementById('welcomeFocusHint');
-          if (hint) {
-            // document.hasFocus() is false when omnibox/chrome UI owns keyboard
-            hint.hidden = document.hasFocus();
-          }
+          if (hint) hint.hidden = document.hasFocus();
         },
         startFocusPulse: function () {
           var self = this;
@@ -421,9 +281,6 @@
             }
             self.armFocus();
           }, 50);
-        },
-        confirm: function (fullscreen) {
-          return window.gocConfirmWelcome(!!fullscreen);
         }
       };
 
@@ -445,6 +302,6 @@
       window.addEventListener('focus', function () { window.__gocStart.armFocus(); });
     })();
   </script>
-  <script src="app.js?v=audit-fixes-1"></script>
+  <script src="app.js?v=throne-2"></script>
 </body>
 </html>
